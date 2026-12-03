@@ -2,10 +2,10 @@
 
 X est fait pour qu'on y reste. Ce script impose un temps d'arrêt **quand on y a
 passé trop de temps** (15 minutes cumulées, défiler les consomme deux fois plus
-vite, et seule une heure d'affilée loin de X les rend), en même temps sur tous les onglets X : la
-page est **bloquée une heure** et le mot **TROP** envahit l'écran, en blanc sur
-noir, sur toute la largeur. Il bat comme un cœur qui s'emballe pendant douze
-minutes, puis chaque lettre se fissure lentement, douze minutes chacune, avant
+vite, et seule 1 h 30 d'affilée loin de X les rend), en même temps sur tous les onglets X : la
+page est **bloquée 1 h 30** et le mot **TROP** envahit l'écran, en blanc sur
+noir, sur toute la largeur. Il bat comme un cœur qui s'emballe pendant dix-huit
+minutes, puis chaque lettre se fissure lentement, dix-huit minutes chacune, avant
 de tomber en éclats, et la page réapparaît avec ses 15 minutes rendues.
 
 ## Installation
@@ -15,22 +15,22 @@ ouvrir directement
 [le script brut](https://github.com/grafmik/monkeyscripts/raw/refs/heads/main/trop/trop.user.js).
 Actif sur `x.com`, `twitter.com` et `mobile.x.com`.
 
-## Déroulé (1 h)
+## Déroulé (1 h 30)
 
-`DUREE_TOTALE = ATTENTE_MIN × 60 = 3 600 s`, en cinq parts égales : ~12 min de
-battements, puis **12 min par lettre** (`ECART_FISSURE = 720 s`), puis le fondu.
+`DUREE_TOTALE = ATTENTE_MIN × 60 = 5 400 s`, en cinq parts égales : ~18 min de
+battements, puis **18 min par lettre** (`ECART_FISSURE = 1 080 s`), puis le fondu.
 
 | Temps | Ce qui se passe |
 | --- | --- |
 | 0 → 0,9 s | Les lettres surgissent du fond l'une après l'autre, avec un léger rebond |
-| 0,9 → ~719 s | Le mot bat comme un cœur (« poum-pa »), de 58 à 104 battements/min, sur ~12 min. Il tremble à 24 images/s comme une caméra à l'épaule, avance lentement vers le spectateur, et un contour fantôme flou jaillit à chaque battement |
-| 719 s | Le T reçoit le choc : les premières fissures noires partent du point d'impact |
-| 719 → 1434 s | Le T se fissure lentement, en ~80 étapes : chaque fissure (tronçon de rayon, puis arc d'anneau) s'ouvre à moitié puis se prolonge plus tard ; rares au début, de plus en plus serrées ; chacune secoue la lettre, qui se disjoint peu à peu. Dès la première fissure, le mot ne tremble plus : seules les fissures secouent leur lettre, d'un coup sec |
-| 1434 → 1436 s | Les éclats du T tombent en tournoyant en 3D |
-| 1436 → 1439 s | Pause : « ROP » reste seul, immobile |
-| 1439 s, 2159 s, 2879 s | Même chose pour R, puis O, puis P : 12 min chacune |
-| 3596 → 3600 s | Le noir s'efface, la page apparaît en fondu |
-| 3600 s | Clavier, souris et défilement sont rendus, la jauge revient à zéro |
+| 0,9 → ~1079 s | Le mot bat comme un cœur (« poum-pa »), de 58 à 104 battements/min, sur ~18 min. Il tremble à 24 images/s comme une caméra à l'épaule, avance lentement vers le spectateur, et un contour fantôme flou jaillit à chaque battement |
+| 1079 s | Le T reçoit le choc : les premières fissures noires partent du point d'impact |
+| 1079 → 2154 s | Le T se fissure lentement, en ~80 étapes : chaque fissure (tronçon de rayon, puis arc d'anneau) s'ouvre à moitié puis se prolonge plus tard ; rares au début, de plus en plus serrées ; chacune secoue la lettre, qui se disjoint peu à peu. Dès la première fissure, le mot ne tremble plus : seules les fissures secouent leur lettre, d'un coup sec |
+| 2154 → 2156 s | Les éclats du T tombent en tournoyant en 3D |
+| 2156 → 2159 s | Pause : « ROP » reste seul, immobile |
+| 2159 s, 3239 s, 4319 s | Même chose pour R, puis O, puis P : 18 min chacune |
+| 5396 → 5400 s | Le noir s'efface, la page apparaît en fondu |
+| 5400 s | Clavier, souris et défilement sont rendus, la jauge revient à zéro |
 
 **Léger** : l'animation ne se redessine qu'à 24 images/s (le rythme du tremblement), et seuls les styles qui changent sont réécrits ; les éclats tombés sont cachés. Mesuré dans Chrome (v4.13, temps du fil principal) : ~3 % du début à la fin de la séquence, contre 8 à 20 % avant (la charge montait de lettre en lettre).
 
@@ -83,7 +83,7 @@ peu à peu quand on part** :
   la jauge deux fois plus vite. En défilant sans arrêt, elle se remplit en
   ~7 min 30 ;
 - **quitter X** arrête de la remplir, mais ne rend rien seconde par seconde : il
-  lance un **décompte d'une heure** (voir plus bas). « Quitter X », c'est changer d'onglet, réduire la fenêtre,
+  lance un **décompte d'1 h 30** (voir plus bas). « Quitter X », c'est changer d'onglet, réduire la fenêtre,
   **changer de bureau (Space)** ou passer sur une autre appli : tout ce qui fait
   que la fenêtre n'est plus au premier plan (`visibilityState` *et*
   `document.hasFocus()`).
@@ -98,18 +98,18 @@ Reconnaissance (relevée sur x.com le 2026-11-14) : l'adresse
 `/<compte>/status/<id>`, des liens vers `/<compte>/article/<même id>`. Un tweet
 qui cite un article, ou un article aperçu dans le fil, ne fige rien.
 
-Les 15 minutes reviennent d'un coup, et seulement après **une heure**
+Les 15 minutes reviennent d'un coup, et seulement après **1 h 30**
 (`ATTENTE_MIN`) d'attente, de l'une de ces deux façons :
 
 - **en partant de X** : dès qu'aucun onglet X n'est plus au premier plan, le
-  décompte démarre. Une heure d'affilée loin de X → jauge à zéro, même sans
+  décompte démarre. 1 h 30 d'affilée loin de X → jauge à zéro, même sans
   être allé jusqu'à TROP. Revenir sur X avant la fin **annule** le décompte : la
-  jauge reprend là où elle était, et le prochain départ repart de 60:00. Le
+  jauge reprend là où elle était, et le prochain départ repart de 90:00. Le
   décompte court aussi quand aucun onglet X n'est ouvert, ou quand la machine
   est en veille : la remise à zéro se fait à la réouverture ;
-- **par TROP** : jauge pleine → TROP, pendant une heure : c'est l'attente. À
+- **par TROP** : jauge pleine → TROP, pendant 1 h 30 : c'est l'attente. À
   la fin de la séquence, la jauge revient à zéro (clé `trop:recup`). Fermer
-  l'onglet n'y change rien : un onglet X rouvert pendant cette heure rejoint
+  l'onglet n'y change rien : un onglet X rouvert pendant ces 1 h 30 rejoint
   la séquence là où elle en est.
 
 Le solde avance seconde par seconde (lissé, sans à-coups). Un défilement, c'est
