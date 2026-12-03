@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name        TROP : pause forcée à la Gaspar Noé
 // @namespace   Violentmonkey Scripts
-// @version     4.14.0
+// @version     4.15.0
 // @downloadURL https://github.com/grafmik/monkeyscripts/raw/refs/heads/main/trop/trop.user.js
 // @updateURL   https://github.com/grafmik/monkeyscripts/raw/refs/heads/main/trop/trop.user.js
 //
@@ -236,6 +236,29 @@
     // Même blindage que la scène : enfant de <html>, shadow root fermé, et
     // transparent aux clics (pointer-events: none) pour ne rien gêner sur X.
     let hoteCompteur = null, ui = null;
+    // Le panneau vit dans le top layer (popover), comme la scène du TROP : il
+    // reste ainsi visible par-dessus, à condition d'y entrer APRÈS elle
+    // (remonterCompteur, appelé au début de chaque séquence). Les styles du
+    // popover par défaut (cadre centré, fond, bordure) sont neutralisés.
+    function afficherCompteur() {
+        if (!hoteCompteur.popover) {
+            const style = {
+                all: 'initial', position: 'fixed', inset: 'auto', top: '0', right: '0',
+                width: '0', height: '0', margin: '0', padding: '0', border: '0',
+                background: 'transparent', overflow: 'visible', display: 'block',
+                'pointer-events': 'none',
+            };
+            for (const [p, v] of Object.entries(style)) hoteCompteur.style.setProperty(p, v, 'important');
+            try { hoteCompteur.popover = 'manual'; } catch (e) { /* pas de popover */ }
+        }
+        try { if (!hoteCompteur.matches(':popover-open')) hoteCompteur.showPopover(); } catch (e) { /* le z-index suffira */ }
+    }
+    function remonterCompteur() {
+        if (!hoteCompteur) return;
+        try { hoteCompteur.hidePopover(); } catch (e) { /* pas de popover */ }
+        afficherCompteur();
+        majCompteur();
+    }
     function majCompteur() {
         const html = document.documentElement;
         if (!html) return;
@@ -303,8 +326,21 @@
         }
         // X peut remplacer le contenu de <html> : on se replace au besoin
         if (hoteCompteur.parentNode !== html) html.appendChild(hoteCompteur);
-        hoteCompteur.style.setProperty('display', enCours ? 'none' : 'block', 'important');
-        if (enCours) return;
+        afficherCompteur();
+
+        // Pendant le grand TROP, le panneau reste là et dit quand la page sera
+        // rendue ; la barre se vide à mesure que l'attente passe.
+        ui.voyant.style.display = enCours ? 'none' : '';
+        if (enCours) {
+            const reste = (lireDebut() + T_FIN * 1000 - Date.now()) / 1000;
+            ui.titre.textContent = `Rendu dans ${duree(reste)}`;
+            ui.titre.classList.remove('urgent');
+            ui.regard.style.width = (100 * Math.max(0, Math.min(1, reste / T_FIN))) + '%';
+            ui.surcout.style.width = '0%';
+            ui.total.textContent = 'jauge rendue à la fin';
+            ui.perdu.textContent = '';
+            return;
+        }
 
         const conso = consommation();
         const s = secondesAvantTrop(conso);
@@ -411,6 +447,7 @@
         for (const [p, v] of Object.entries(styleHote)) hote.style.setProperty(p, v, 'important');
         html.appendChild(hote);
         try { hote.popover = 'manual'; hote.showPopover(); } catch (e) { /* le z-index suffira */ }
+        remonterCompteur();   // le panneau reste visible par-dessus la scène
 
         const racine = hote.attachShadow({mode: 'closed'});
         const CSS = `

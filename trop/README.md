@@ -157,11 +157,15 @@ Mis à jour chaque seconde, dans tous les onglets :
 - dessous : le budget consommé, et ce qui a été perdu à défiler.
 
 Quitter X fige le compte. Si la fenêtre reste visible sans avoir le focus
-(autre appli à côté, second écran), le titre devient **« Rendu dans 44:59 »** :
+(autre appli à côté, second écran), le titre devient **« Rendu dans 89:59 »** :
 le décompte avant que la jauge soit rendue.
 
 Le panneau laisse passer les clics (`pointer-events: none`), vit dans un shadow
-root fermé comme la scène, et disparaît pendant la séquence.
+root fermé comme la scène, et reste **toujours affiché**, même pendant la
+séquence : il est placé dans le top layer (popover) et y repasse au-dessus de
+la scène au début de chaque TROP. Il montre alors **« Rendu dans 54:01 »**,
+le temps avant que la page soit rendue, et la barre se vide à mesure que
+l'attente passe (« jauge rendue à la fin »).
 
 ## Compatibilité avec Minimal Twitter
 
