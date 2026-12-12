@@ -20,6 +20,7 @@ Violentmonkey : supprimer alors l'ancien.
 | --- | --- |
 | TROP : pause forcée à la Gaspar Noé | https://github.com/grafmik/monkeyscripts/raw/refs/heads/main/trop/trop.user.js |
 | X : fil sans politique ni religion | https://github.com/grafmik/monkeyscripts/raw/refs/heads/main/x-feed-filter/x-feed-filter.user.js |
+| X : télécharger les vidéos | https://github.com/grafmik/monkeyscripts/raw/refs/heads/main/x-video-download/x-video-download.user.js |
 | Instagram : barre de contrôle vidéo | https://github.com/grafmik/monkeyscripts/raw/refs/heads/main/instagram-video-controls/instagram-video-controls.user.js |
 | Uber Eats : masquer les plats en double | https://github.com/grafmik/monkeyscripts/raw/refs/heads/main/ubereats-dedup/ubereats-dedup.user.js |
 | Gemini Quick Delete & Next | https://github.com/grafmik/monkeyscripts/raw/refs/heads/main/gemini-delete-chat-keyb-shortcut/gemini-delete-chat-keyb-shortcut.user.js |
@@ -29,4 +30,4 @@ Violentmonkey : supprimer alors l'ancien.
 
 À chaque modification d'un script : augmenter `@version`, sinon personne ne
 reçoit la mise à jour. La page 9mp.org/userscripts/ (dépôt
-grafmik/9mp.org.github.io) ne liste que les six premiers.
+grafmik/9mp.org.github.io) ne liste que les sept premiers.
