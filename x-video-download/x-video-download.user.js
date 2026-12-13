@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name        X : télécharger les vidéos
 // @namespace   Violentmonkey Scripts
-// @version     1.0.0
+// @version     1.0.1
 // @downloadURL https://github.com/grafmik/monkeyscripts/raw/refs/heads/main/x-video-download/x-video-download.user.js
 // @updateURL   https://github.com/grafmik/monkeyscripts/raw/refs/heads/main/x-video-download/x-video-download.user.js
 //
@@ -124,7 +124,9 @@
     const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
     p.setAttribute('d', ICONE); p.setAttribute('fill', 'currentColor');
     svg.appendChild(p);
+    // Vide au repos : masqué, sinon l'écart du flex décale la flèche vers la gauche.
     const texte = document.createElement('span');
+    texte.style.display = 'none';
     b.append(svg, texte);
     b.addEventListener('mouseenter', () => { if (!b.dataset.etat) b.style.background = 'rgba(29,155,240,.9)'; });
     b.addEventListener('mouseleave', () => { if (!b.dataset.etat) b.style.background = 'rgba(15,20,25,.75)'; });
@@ -137,6 +139,7 @@
     if (ui.b.dataset.etat === 'cours') return;
     const etat = (e, texte, fond, titre) => {
       ui.b.dataset.etat = e; ui.texte.textContent = texte;
+      ui.texte.style.display = texte ? '' : 'none';
       ui.b.style.background = fond; if (titre) ui.b.title = titre;
     };
     etat('cours', '…', 'rgba(29,155,240,.9)');
