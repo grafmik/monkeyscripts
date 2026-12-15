@@ -151,7 +151,7 @@ site (`localStorage`, clés `trop:base`, `trop:surcout`, `trop:maj`, `trop:vu`,
 TROP dans 4:25                  [×2]
 ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬────────────
 10:35 / 15:00       −5:20 en défilant
-⬇ 3 / 20 vidéos          en cours 45 %
+⬇ 3 / 20 vidéos
 ```
 
 Mis à jour chaque seconde, dans tous les onglets :
@@ -165,8 +165,8 @@ Mis à jour chaque seconde, dans tous les onglets :
   défilement a coûté en plus (rouge) ;
 - dessous : le budget consommé, et ce qui a été perdu à défiler ;
 - la ligne **⬇ vidéos**, dès la première vidéo téléchargée : combien sur 20,
-  et à droite la progression d'un téléchargement en cours, puis
-  « enregistrée ✓ » ou « échec » pendant 6 s. Rouge à 20 / 20.
+  en rouge à 20 / 20. Elle disparaît pendant le TROP. La progression d'un
+  téléchargement se lit sur le bouton de la vidéo, pas dans le panneau.
 
 Quitter X fige le compte. Si la fenêtre reste visible sans avoir le focus
 (autre appli à côté, second écran), le titre devient **« Rendu dans 119:59 »** :
@@ -229,8 +229,9 @@ loin de X.
 **Quand TROP tombe pendant un téléchargement**, celui-ci va jusqu'au bout : la
 requête continue derrière l'écran noir, et le clic simulé qui enregistre le
 fichier passe à travers le verrouillage (seul ce clic-là, sur un lien créé par
-le script, hors du `<body>` rendu inerte). Le panneau, visible par-dessus la
-scène, en montre la progression puis « enregistrée ✓ ».
+le script, hors du `<body>` rendu inerte). Rien ne le suit à l'écran : c'est
+le navigateur qui signale l'arrivée du fichier, une fois la vidéo entièrement
+reçue.
 
 **D'où viennent les fichiers.** La vidéo que X affiche arrive en petits
 morceaux (HLS, adresse `blob:`) : inutilisable telle quelle. Mais X publie,
@@ -322,6 +323,11 @@ styles et les polices, Trusted Types, champ de saisie en `autofocus`) :
   44,8 s. En v4.3 le même final se joue de 575 s à 600 s ;
 - (v3) captures à chaque étape (entrée, battements, fissures, chute, fondu), en
   1440 × 900 et en portrait 390 × 844 : le mot tient dans la largeur.
+- panneau sans suivi des téléchargements (v5.1, 2026-12-15, même Firefox) :
+  hors TROP, « ⬇ 9 / 20 vidéos » seul sur sa ligne ; pendant le TROP, la ligne
+  a disparu (« Rendu dans 119:56 », « jauge rendue à la fin ») ; après, le
+  compteur est à 0 et la ligne revient dès qu'une vidéo est comptée ; un
+  téléchargement réel passe le compteur de 3 à 4 (MP4 valide).
 - vidéos (v5.0, 2026-12-15, Firefox avec le vrai Violentmonkey 2.49, x.com non
   connecté, focus simulé via `trop:vu`) : panneau et boutons posés malgré le
   passage en `@grant GM_xmlhttpRequest` ; vidéo 4K d'un post (72 Mo) lancée,

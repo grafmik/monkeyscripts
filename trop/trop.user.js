@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name        TROP : pause forcée à la Gaspar Noé
 // @namespace   Violentmonkey Scripts
-// @version     5.0.0
+// @version     5.1.0
 // @downloadURL https://github.com/grafmik/monkeyscripts/raw/refs/heads/main/trop/trop.user.js
 // @updateURL   https://github.com/grafmik/monkeyscripts/raw/refs/heads/main/trop/trop.user.js
 //
@@ -94,9 +94,7 @@
     // VIDEOS_MAX par jauge de BUDGET_MIN minutes, remis à zéro avec elle.
     const CLE_VIDEOS = 'trop:videos';
     const VIDEOS_MAX = 20;
-    const telechargements = new Map();   // téléchargements en cours dans cet onglet
     const ancresVideos = new WeakSet();  // liens d'enregistrement que le TROP laisse passer
-    let messageVideos = '', messageJusqua = 0;
     const lireDebut = () => num(CLE);
     const BUDGET_S = BUDGET_MIN * 60;
     const GRACE_MS = 1500;      // au-delà de ce silence, plus aucun onglet au premier plan
@@ -308,8 +306,7 @@
         font: 600 11px/1.3 -apple-system, system-ui, sans-serif; color: rgba(255,255,255,.7);
     }
     .videos { margin-top: 2px; }
-    .videos.plein span:first-child { color: #ff453a; }
-    .videos b { color: #fff; font-weight: 600; }
+    .videos.plein { color: #ff453a; }
     `;
             try {
                 const feuille = new CSSStyleSheet();
@@ -338,9 +335,7 @@
             const total = el('', detail, '', 'span');
             const perdu = el('', detail, '', 'b');
             const videos = el('videos', panneau);
-            const videosNb = el('', videos, '', 'span');
-            const videosEtat = el('', videos, '', 'b');
-            ui = {titre, voyant, regard, surcout, total, perdu, videos, videosNb, videosEtat};
+            ui = {titre, voyant, regard, surcout, total, perdu, videos};
         }
         // X peut remplacer le contenu de <html> : on se replace au besoin
         if (hoteCompteur.parentNode !== html) html.appendChild(hoteCompteur);
@@ -412,8 +407,8 @@
     // compte_numéro-du-post.mp4. Au plus VIDEOS_MAX par jauge (CLE_VIDEOS).
     // Un téléchargement lancé avant le TROP va jusqu'au bout : la requête n'est
     // pas touchée par le verrouillage, et le clic qui enregistre le fichier est
-    // laissé passer (ancresVideos) ; le panneau, visible par-dessus la scène, en
-    // montre la progression.
+    // laissé passer (ancresVideos) ; c'est alors le navigateur qui signale
+    // l'arrivée du fichier, le panneau ne suit pas les téléchargements.
     //
     // D'où viennent les fichiers : la vidéo affichée par X est découpée en
     // morceaux (HLS, src « blob: »), inutilisable telle quelle. Mais X publie,
@@ -424,35 +419,25 @@
     const API_POSTS = 'https://cdn.syndication.twimg.com/tweet-result';
     const TAG = '[TROP vidéos]';
 
-    // Ligne « ⬇ 3 / 20 vidéos » du panneau, et la progression à droite
+    // Ligne « ⬇ 3 / 20 vidéos » du panneau, dès la première vidéo ; masquée
+    // pendant le TROP
     function majVideos() {
         if (!ui) return;
         const n = Math.min(num(CLE_VIDEOS), VIDEOS_MAX);
-        const actifs = [...telechargements.values()];
-        let etat = '';
-        if (actifs.length) {
-            const total = actifs.reduce((t, a) => t + a.total, 0);
-            const recu = actifs.reduce((t, a) => t + a.recu, 0);
-            etat = (actifs.length > 1 ? `${actifs.length} en cours ` : 'en cours ')
-                + (total ? Math.floor(100 * recu / total) + ' %' : '…');
-        } else if (Date.now() < messageJusqua) {
-            etat = messageVideos;
-        }
-        ui.videos.style.display = n || etat ? '' : 'none';
-        ui.videosNb.textContent = `⬇ ${n} / ${VIDEOS_MAX} vidéos`;
-        ui.videosEtat.textContent = etat;
+        ui.videos.style.display = n && !enCours ? '' : 'none';
+        ui.videos.textContent = `⬇ ${n} / ${VIDEOS_MAX} vidéos`;
         ui.videos.classList.toggle('plein', n >= VIDEOS_MAX);
     }
-    const annoncerVideo = texte => { messageVideos = texte; messageJusqua = Date.now() + 6000; majVideos(); };
 
     // Une vidéo de plus au compteur, si le quota le permet ; rendue en cas d'échec
     function reserverVideo() {
         const n = num(CLE_VIDEOS);
         if (n >= VIDEOS_MAX) return false;
         ecrire(CLE_VIDEOS, String(n + 1));
+        majVideos();
         return true;
     }
-    const rendreVideo = () => ecrire(CLE_VIDEOS, String(Math.max(0, num(CLE_VIDEOS) - 1)));
+    const rendreVideo = () => { ecrire(CLE_VIDEOS, String(Math.max(0, num(CLE_VIDEOS) - 1))); majVideos(); };
 
     // Jeton attendu par le service, calculé comme le fait le widget officiel
     const jetonPost = id => ((Number(id) / 1e15) * Math.PI).toString(36).replace(/(0+|\.)/g, '');
@@ -574,13 +559,9 @@
         const repos = delai => setTimeout(() => { delete bouton.b.dataset.etat; bouton.b.style.background = FOND_REPOS; }, delai);
         if (!reserverVideo()) {
             etat('quota', `${VIDEOS_MAX}/${VIDEOS_MAX}`, FOND_GRIS, texteQuota());
-            majVideos();
             return repos(2500);
         }
         etat('cours', '…', FOND_ACTIF);
-        const suivi = {recu: 0, total: 0};
-        telechargements.set(suivi, suivi);
-        majVideos();
         try {
             const id = idDuPost(article);
             if (!id) throw new Error('numéro du post introuvable');
@@ -595,9 +576,7 @@
 
             const blob = await requete(cible.url, 'blob', ev => {
                 if (!ev.lengthComputable || !ev.total) return;
-                suivi.recu = ev.loaded; suivi.total = ev.total;
                 etat('cours', Math.floor(100 * ev.loaded / ev.total) + ' %', FOND_ACTIF);
-                majVideos();
             });
             // Enregistrement : un lien « download » cliqué par le script. Hors de
             // <body> (rendu inerte par le TROP) et laissé passer par son verrou.
@@ -611,13 +590,9 @@
             setTimeout(() => URL.revokeObjectURL(lien.href), 60000);
             etat('fait', '', 'rgba(0,186,124,.9)', `Téléchargée : ${nom} (${tailleMo(blob.size)})`);
             repos(2500);
-            telechargements.delete(suivi);
-            annoncerVideo('enregistrée ✓');
         } catch (e) {
             console.warn(TAG, e);
             rendreVideo();   // un échec ne compte pas
-            telechargements.delete(suivi);
-            annoncerVideo('échec');
             etat('erreur', '!', 'rgba(244,33,46,.9)', 'Échec : ' + e.message + ' (cliquer pour réessayer)');
             setTimeout(() => { delete bouton.b.dataset.etat; }, 100);
         }
