@@ -8,12 +8,20 @@ noir, sur toute la largeur. Il bat comme un cœur qui s'emballe pendant vingt-qu
 minutes, puis chaque lettre se fissure lentement, vingt-quatre minutes chacune, avant
 de tomber en éclats, et la page réapparaît avec ses 15 minutes rendues.
 
+Il pose aussi un **bouton de téléchargement** sur chaque vidéo des posts X
+(MP4 en meilleure qualité), avec une limite : **20 vidéos par jauge de 15
+minutes**. Voir [Télécharger les vidéos](#télécharger-les-vidéos).
+
 ## Installation
 
 Violentmonkey / Tampermonkey → nouveau script → coller `trop.user.js`, ou
 ouvrir directement
 [le script brut](https://github.com/grafmik/monkeyscripts/raw/refs/heads/main/trop/trop.user.js).
 Actif sur `x.com`, `twitter.com` et `mobile.x.com`.
+
+L'ancien script séparé « X : télécharger les vidéos » est fondu ici depuis la
+v5.0 : le **supprimer** de Violentmonkey, sinon chaque vidéo aurait deux
+boutons.
 
 ## Déroulé (2 h)
 
@@ -143,6 +151,7 @@ site (`localStorage`, clés `trop:base`, `trop:surcout`, `trop:maj`, `trop:vu`,
 TROP dans 4:25                  [×2]
 ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬────────────
 10:35 / 15:00       −5:20 en défilant
+⬇ 3 / 20 vidéos          en cours 45 %
 ```
 
 Mis à jour chaque seconde, dans tous les onglets :
@@ -154,10 +163,13 @@ Mis à jour chaque seconde, dans tous les onglets :
   perd alors 2 s par seconde ;
 - **la barre** se remplit du temps passé à regarder (blanc) et de ce que le
   défilement a coûté en plus (rouge) ;
-- dessous : le budget consommé, et ce qui a été perdu à défiler.
+- dessous : le budget consommé, et ce qui a été perdu à défiler ;
+- la ligne **⬇ vidéos**, dès la première vidéo téléchargée : combien sur 20,
+  et à droite la progression d'un téléchargement en cours, puis
+  « enregistrée ✓ » ou « échec » pendant 6 s. Rouge à 20 / 20.
 
 Quitter X fige le compte. Si la fenêtre reste visible sans avoir le focus
-(autre appli à côté, second écran), le titre devient **« Rendu dans 89:59 »** :
+(autre appli à côté, second écran), le titre devient **« Rendu dans 119:59 »** :
 le décompte avant que la jauge soit rendue.
 
 Le panneau laisse passer les clics (`pointer-events: none`), vit dans un shadow
@@ -179,17 +191,67 @@ avec elle :
   celle de X, ni celle de Minimal Twitter) ne l'atteint ;
 - elle est placée dans le **top layer** du navigateur (API popover) : elle passe
   au-dessus de tout, quel que soit le `z-index` des autres éléments ;
-- le script ne lit ni ne modifie le DOM de X.
+- la séquence ne lit ni ne modifie le DOM de X ; seuls les boutons de
+  téléchargement s'y posent, sur les vidéos.
 
 ## Sur d'autres sites
 
-Le code n'a rien de propre à X. Pour l'appliquer ailleurs, ajouter une ligne
-`@match` dans l'en-tête, par exemple :
+La jauge et la séquence n'ont rien de propre à X (le téléchargement des
+vidéos, si : il ne se lance que sur x.com et twitter.com). Pour les appliquer
+ailleurs, ajouter une ligne `@match` dans l'en-tête, par exemple :
 
 ```
 // @match       https://www.instagram.com/*
 // @match       https://www.reddit.com/*
 ```
+
+## Télécharger les vidéos
+
+Un bouton **⬇** en haut à droite de chaque vidéo (et de chaque GIF) des posts
+X : fil, profils, page d'un post, posts cités. Un clic enregistre le MP4
+complet, son compris, dans la **meilleure qualité** que X propose (jusqu'à la
+4K), sous le nom `compte_numéro-du-post.mp4` (`_1`, `_2`… quand un post a
+plusieurs vidéos). Le clic n'ouvre pas le post et ne met pas la vidéo en pause.
+
+| Bouton | Signification |
+| --- | --- |
+| flèche sur fond sombre | prêt ; bleu au survol, l'infobulle dit combien il en reste |
+| `…` puis `37 %` | téléchargement en cours |
+| vert | fichier enregistré (nom et taille dans l'infobulle) |
+| rouge `!` | échec, raison dans l'infobulle ; cliquer pour réessayer |
+| gris, `20/20` | limite atteinte : rien n'est téléchargé |
+
+**20 vidéos au plus par jauge.** Le compteur (`trop:videos`, partagé entre
+onglets) compte chaque téléchargement lancé ; un échec est rendu. Il revient à
+zéro en même temps que la jauge : à la fin d'un TROP, ou après 2 h d'affilée
+loin de X.
+
+**Quand TROP tombe pendant un téléchargement**, celui-ci va jusqu'au bout : la
+requête continue derrière l'écran noir, et le clic simulé qui enregistre le
+fichier passe à travers le verrouillage (seul ce clic-là, sur un lien créé par
+le script, hors du `<body>` rendu inerte). Le panneau, visible par-dessus la
+scène, en montre la progression puis « enregistrée ✓ ».
+
+**D'où viennent les fichiers.** La vidéo que X affiche arrive en petits
+morceaux (HLS, adresse `blob:`) : inutilisable telle quelle. Mais X publie,
+pour chaque post, la liste de ses MP4 complets dans toutes les qualités : c'est
+le service des tweets intégrés, `cdn.syndication.twimg.com/tweet-result?id=<numéro>`,
+public, le même que l'on soit connecté ou non. Le script :
+
+1. trouve le numéro du post (lien permanent de l'`<article>`, celui qui porte
+   l'heure) ;
+2. lit la fiche du post sur ce service (une fois par post), post cité compris ;
+3. relie la `<video>` cliquée à son média grâce à son image d'attente
+   (`poster`), qui porte la même clé que la vignette du média ;
+4. télécharge le MP4 au plus haut débit depuis `video.twimg.com` et
+   l'enregistre.
+
+x.com n'a pas le droit de lire ce service (CORS, CSP) : le script passe par
+`GM_xmlhttpRequest`, d'où `@grant GM_xmlhttpRequest` et les deux `@connect`.
+
+**Limites** : la 4K pèse lourd (72 Mo pour la vidéo de l'essai), chargée en
+mémoire avant d'être enregistrée ; un post protégé, supprimé ou réservé aux
+adultes peut manquer au service public (bouton rouge).
 
 ## Choix d'implémentation
 
@@ -260,6 +322,17 @@ styles et les polices, Trusted Types, champ de saisie en `autofocus`) :
   44,8 s. En v4.3 le même final se joue de 575 s à 600 s ;
 - (v3) captures à chaque étape (entrée, battements, fissures, chute, fondu), en
   1440 × 900 et en portrait 390 × 844 : le mot tient dans la largeur.
+- vidéos (v5.0, 2026-12-15, Firefox avec le vrai Violentmonkey 2.49, x.com non
+  connecté, focus simulé via `trop:vu`) : panneau et boutons posés malgré le
+  passage en `@grant GM_xmlhttpRequest` ; vidéo 4K d'un post (72 Mo) lancée,
+  TROP déclenché à 10 % (jauge mise à 900 s) : le panneau affiche « en cours
+  30 % » par-dessus la scène, le fichier est enregistré en entier (MP4 valide)
+  en ~6 s ; compteur à 1. Fin de l'attente simulée → compteur et jauge à 0.
+  Compteur à 20 : bouton gris « 20/20 », infobulle de limite, aucun fichier ;
+  à 19 : vidéo téléchargée, compteur à 20, clic suivant refusé. Non rejoué :
+  un échec réel (compteur rendu), connecté, Chrome. Avant la fusion (script
+  séparé, Chrome, 2026-12-12) : vidéo d'une réponse (1080×1920, 25 Mo) et GIF
+  enregistrés sous le bon nom.
 
 Pas pu être vérifié ici : le rendu avec la vraie Futura (absente de Linux ; le
 mécanisme `local()` a été validé avec une autre police installée) et la
