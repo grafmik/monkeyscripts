@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name        TROP : pause forcée à la Gaspar Noé
 // @namespace   Violentmonkey Scripts
-// @version     5.1.0
+// @version     5.2.0
 // @downloadURL https://github.com/grafmik/monkeyscripts/raw/refs/heads/main/trop/trop.user.js
 // @updateURL   https://github.com/grafmik/monkeyscripts/raw/refs/heads/main/trop/trop.user.js
 //
@@ -11,11 +11,12 @@
 // @run-at      document-start
 // @noframes
 // @grant       GM_xmlhttpRequest
+// @grant       GM_download
 // @connect     cdn.syndication.twimg.com
 // @connect     video.twimg.com
 //
 // @author      Mik
-// @description Après 15 minutes passées sur x.com (défiler les consomme 2 fois plus vite ; 2 h d'affilée loin de X les rendent ; lire un article X ne compte pas), bloque tous les onglets à la fois pendant 2 h : « TROP » plein écran en blanc sur noir, qui bat comme un cœur, puis se brise lettre par lettre. Compte à rebours en haut à droite. Ajoute aussi un bouton « télécharger » sur chaque vidéo et GIF des posts (MP4 en meilleure qualité, 20 vidéos au plus par jauge de 15 minutes).
+// @description Après 15 minutes passées sur x.com (défiler les consomme 2 fois plus vite ; 2 h d'affilée loin de X les rendent ; lire un article X ne compte pas), bloque tous les onglets à la fois pendant 2 h : « TROP » plein écran en blanc sur noir, qui bat comme un cœur, puis se brise lettre par lettre. Compte à rebours en haut à droite. Ajoute aussi un bouton « télécharger » sur chaque vidéo et GIF des posts (MP4 en meilleure qualité, rangé dans Téléchargements/x.com, 20 vidéos au plus par jauge de 15 minutes).
 // ==/UserScript==
 // Mise à jour : installer depuis le lien @downloadURL ci-dessus (pas depuis un
 // fichier local, que Violentmonkey ne relit jamais). Il revérifie ce lien chaque
@@ -94,7 +95,6 @@
     // VIDEOS_MAX par jauge de BUDGET_MIN minutes, remis à zéro avec elle.
     const CLE_VIDEOS = 'trop:videos';
     const VIDEOS_MAX = 20;
-    const ancresVideos = new WeakSet();  // liens d'enregistrement que le TROP laisse passer
     const lireDebut = () => num(CLE);
     const BUDGET_S = BUDGET_MIN * 60;
     const GRACE_MS = 1500;      // au-delà de ce silence, plus aucun onglet au premier plan
@@ -404,11 +404,11 @@
     // --- Téléchargement des vidéos ---------------------------------------------------
     // Un bouton en haut à droite de chaque vidéo (et GIF) des posts : un clic
     // enregistre le MP4 complet dans la meilleure qualité, nommé
-    // compte_numéro-du-post.mp4. Au plus VIDEOS_MAX par jauge (CLE_VIDEOS).
-    // Un téléchargement lancé avant le TROP va jusqu'au bout : la requête n'est
-    // pas touchée par le verrouillage, et le clic qui enregistre le fichier est
-    // laissé passer (ancresVideos) ; c'est alors le navigateur qui signale
-    // l'arrivée du fichier, le panneau ne suit pas les téléchargements.
+    // compte_numéro-du-post.mp4, dans le sous-dossier DOSSIER_VIDEOS des
+    // téléchargements. Au plus VIDEOS_MAX par jauge (CLE_VIDEOS).
+    // L'enregistrement passe par GM_download, hors de la page : un téléchargement
+    // lancé avant le TROP va jusqu'au bout, le verrouillage n'y touche pas. Le
+    // panneau ne suit pas les téléchargements, le navigateur s'en charge.
     //
     // D'où viennent les fichiers : la vidéo affichée par X est découpée en
     // morceaux (HLS, src « blob: »), inutilisable telle quelle. Mais X publie,
@@ -417,6 +417,12 @@
     // connecté ou non. x.com n'a pas le droit de le lire (CORS, CSP) : on passe
     // par GM_xmlhttpRequest, d'où les @connect. Le MP4 est sur video.twimg.com.
     const API_POSTS = 'https://cdn.syndication.twimg.com/tweet-result';
+    // Le sous-dossier exige l'option de Violentmonkey « Use browser download
+    // API » (tableau de bord, Réglages) : c'est alors le navigateur qui télécharge,
+    // dans sa barre de téléchargements. Sans elle, Violentmonkey récupère le
+    // fichier puis l'enregistre lui-même, à la racine des téléchargements, le
+    // « / » remplacé par le navigateur.
+    const DOSSIER_VIDEOS = 'x.com';
     const TAG = '[TROP vidéos]';
 
     // Ligne « ⬇ 3 / 20 vidéos » du panneau, dès la première vidéo ; masquée
@@ -448,6 +454,22 @@
             onprogress: surProgres,
             onload: r => (r.status >= 200 && r.status < 300) ? ok(r.response) : ko(new Error('HTTP ' + r.status)),
             onerror: () => ko(new Error('réseau')),
+            ontimeout: () => ko(new Error('délai dépassé')),
+        });
+    });
+
+    const enregistrer = (url, nom, surProgres) => new Promise((ok, ko) => {
+        let taille = 0;
+        GM_download({
+            url, name: `${DOSSIER_VIDEOS}/${nom}`,
+            onprogress: ev => {
+                if (!ev.lengthComputable || !ev.total) return;
+                taille = ev.total;
+                surProgres(ev.loaded / ev.total);
+            },
+            onload: r => ok((r && (r.total > 0 ? r.total : r.loaded)) || taille),
+            onerror: e => ko(new Error((e && e.error) || 'réseau')),
+            onabort: () => ko(new Error('téléchargement interrompu')),
             ontimeout: () => ko(new Error('délai dépassé')),
         });
     });
@@ -574,21 +596,10 @@
             const rang = memes.length > 1 ? '_' + (memes.indexOf(cible) + 1) : '';
             const nom = `${cible.compte}_${cible.idPost}${rang}.mp4`;
 
-            const blob = await requete(cible.url, 'blob', ev => {
-                if (!ev.lengthComputable || !ev.total) return;
-                etat('cours', Math.floor(100 * ev.loaded / ev.total) + ' %', FOND_ACTIF);
-            });
-            // Enregistrement : un lien « download » cliqué par le script. Hors de
-            // <body> (rendu inerte par le TROP) et laissé passer par son verrou.
-            const lien = document.createElement('a');
-            lien.href = URL.createObjectURL(blob);
-            lien.download = nom;
-            ancresVideos.add(lien);
-            document.documentElement.appendChild(lien);
-            lien.click();
-            lien.remove();
-            setTimeout(() => URL.revokeObjectURL(lien.href), 60000);
-            etat('fait', '', 'rgba(0,186,124,.9)', `Téléchargée : ${nom} (${tailleMo(blob.size)})`);
+            const taille = await enregistrer(cible.url, nom,
+                f => etat('cours', Math.floor(100 * f) + ' %', FOND_ACTIF));
+            etat('fait', '', 'rgba(0,186,124,.9)',
+                `Téléchargée : ${DOSSIER_VIDEOS}/${nom}` + (taille ? ` (${tailleMo(taille)})` : ''));
             repos(2500);
         } catch (e) {
             console.warn(TAG, e);
@@ -668,9 +679,6 @@
             'dragstart', 'selectstart', 'gesturestart',
         ];
         const bloquer = e => {
-            // Le clic simulé qui enregistre une vidéo téléchargée avant le TROP
-            // doit passer : le téléchargement se termine, même page bloquée.
-            if (ancresVideos.has(e.target)) return;
             if (e.cancelable) e.preventDefault();
             e.stopImmediatePropagation();
         };

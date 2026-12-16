@@ -9,8 +9,8 @@ minutes, puis chaque lettre se fissure lentement, vingt-quatre minutes chacune, 
 de tomber en éclats, et la page réapparaît avec ses 15 minutes rendues.
 
 Il pose aussi un **bouton de téléchargement** sur chaque vidéo des posts X
-(MP4 en meilleure qualité), avec une limite : **20 vidéos par jauge de 15
-minutes**. Voir [Télécharger les vidéos](#télécharger-les-vidéos).
+(MP4 en meilleure qualité, rangé dans `Téléchargements/x.com`), avec une
+limite : **20 vidéos par jauge de 15 minutes**. Voir [Télécharger les vidéos](#télécharger-les-vidéos).
 
 ## Installation
 
@@ -22,6 +22,12 @@ Actif sur `x.com`, `twitter.com` et `mobile.x.com`.
 L'ancien script séparé « X : télécharger les vidéos » est fondu ici depuis la
 v5.0 : le **supprimer** de Violentmonkey, sinon chaque vidéo aurait deux
 boutons.
+
+Pour que les vidéos aillent dans le dossier `Téléchargements/x.com` (v5.2),
+cocher une fois dans Violentmonkey : tableau de bord → **Réglages** → **Use
+browser download API**, puis accepter l'autorisation que demande le navigateur
+(« Télécharger des fichiers… »). Sans cette case, les vidéos arrivent à la
+racine des téléchargements, sous le nom `x.com_compte_numéro.mp4`.
 
 ## Déroulé (2 h)
 
@@ -211,7 +217,7 @@ Un bouton **⬇** en haut à droite de chaque vidéo (et de chaque GIF) des post
 X : fil, profils, page d'un post, posts cités. Un clic enregistre le MP4
 complet, son compris, dans la **meilleure qualité** que X propose (jusqu'à la
 4K), sous le nom `compte_numéro-du-post.mp4` (`_1`, `_2`… quand un post a
-plusieurs vidéos). Le clic n'ouvre pas le post et ne met pas la vidéo en pause.
+plusieurs vidéos), dans le sous-dossier **`x.com`** des téléchargements. Le clic n'ouvre pas le post et ne met pas la vidéo en pause.
 
 | Bouton | Signification |
 | --- | --- |
@@ -226,12 +232,19 @@ onglets) compte chaque téléchargement lancé ; un échec est rendu. Il revient
 zéro en même temps que la jauge : à la fin d'un TROP, ou après 2 h d'affilée
 loin de X.
 
-**Quand TROP tombe pendant un téléchargement**, celui-ci va jusqu'au bout : la
-requête continue derrière l'écran noir, et le clic simulé qui enregistre le
-fichier passe à travers le verrouillage (seul ce clic-là, sur un lien créé par
-le script, hors du `<body>` rendu inerte). Rien ne le suit à l'écran : c'est
-le navigateur qui signale l'arrivée du fichier, une fois la vidéo entièrement
-reçue.
+**Le dossier `x.com`.** Une page ne choisit pas où le navigateur range un
+fichier ; un gestionnaire de scripts, si : le script enregistre par
+`GM_download` sous le nom `x.com/compte_numéro.mp4`. Violentmonkey ne respecte
+ce sous-dossier qu'avec l'option **Use browser download API** (voir
+[Installation](#installation)) : c'est alors le navigateur lui-même qui
+télécharge le MP4, avec sa progression dans la barre de téléchargements, et il
+crée le dossier au premier fichier. Sans l'option, Violentmonkey récupère le
+fichier puis l'enregistre de son côté, et le navigateur remplace le `/` par
+`_`.
+
+**Quand TROP tombe pendant un téléchargement**, celui-ci va jusqu'au bout : il
+se fait hors de la page (navigateur ou Violentmonkey), le verrouillage n'y
+touche pas. Le panneau ne le suit pas, le navigateur s'en charge.
 
 **D'où viennent les fichiers.** La vidéo que X affiche arrive en petits
 morceaux (HLS, adresse `blob:`) : inutilisable telle quelle. Mais X publie,
@@ -244,15 +257,16 @@ public, le même que l'on soit connecté ou non. Le script :
 2. lit la fiche du post sur ce service (une fois par post), post cité compris ;
 3. relie la `<video>` cliquée à son média grâce à son image d'attente
    (`poster`), qui porte la même clé que la vignette du média ;
-4. télécharge le MP4 au plus haut débit depuis `video.twimg.com` et
-   l'enregistre.
+4. fait enregistrer le MP4 au plus haut débit, depuis `video.twimg.com`, par
+   `GM_download`.
 
 x.com n'a pas le droit de lire ce service (CORS, CSP) : le script passe par
-`GM_xmlhttpRequest`, d'où `@grant GM_xmlhttpRequest` et les deux `@connect`.
+`GM_xmlhttpRequest`, d'où `@grant GM_xmlhttpRequest` et les deux `@connect`
+(le second sert à Violentmonkey quand l'option est décochée).
 
-**Limites** : la 4K pèse lourd (72 Mo pour la vidéo de l'essai), chargée en
-mémoire avant d'être enregistrée ; un post protégé, supprimé ou réservé aux
-adultes peut manquer au service public (bouton rouge).
+**Limites** : la 4K pèse lourd (72 Mo pour la vidéo de l'essai) ; sans
+l'option, elle passe en mémoire avant d'être enregistrée. Un post protégé,
+supprimé ou réservé aux adultes peut manquer au service public (bouton rouge).
 
 ## Choix d'implémentation
 
@@ -323,6 +337,13 @@ styles et les polices, Trusted Types, champ de saisie en `autofocus`) :
   44,8 s. En v4.3 le même final se joue de 575 s à 600 s ;
 - (v3) captures à chaque étape (entrée, battements, fissures, chute, fondu), en
   1440 × 900 et en portrait 390 × 844 : le mot tient dans la largeur.
+- dossier `x.com` (v5.2, 2026-12-16, même Firefox, Firefox 162) : option
+  décochée, la vidéo d'un post arrive à la racine sous
+  `x.com_NASA_2131513609939272163.mp4`, bouton vert, compteur à 1. Option
+  cochée : **non vérifié de bout en bout**, l'autorisation « downloads » n'a
+  pas pu être accordée par script dans le profil de test ; vérifié en revanche
+  que l'API de Firefox accepte `x.com/nom.mp4` (chaque partie du chemin passe
+  `DownloadPaths.sanitize` inchangée).
 - panneau sans suivi des téléchargements (v5.1, 2026-12-15, même Firefox) :
   hors TROP, « ⬇ 9 / 20 vidéos » seul sur sa ligne ; pendant le TROP, la ligne
   a disparu (« Rendu dans 119:56 », « jauge rendue à la fin ») ; après, le
