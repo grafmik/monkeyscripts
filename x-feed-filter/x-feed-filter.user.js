@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name        X : fil sans politique ni religion
 // @namespace   Violentmonkey Scripts
-// @version     1.0.2
+// @version     1.0.3
 // @downloadURL https://github.com/grafmik/monkeyscripts/raw/refs/heads/main/x-feed-filter/x-feed-filter.user.js
 // @updateURL   https://github.com/grafmik/monkeyscripts/raw/refs/heads/main/x-feed-filter/x-feed-filter.user.js
 //
@@ -46,6 +46,13 @@
     'présidentielle', 'extrême droite', 'extrême gauche', "d'Ornellas",
     'EELV', 'Tondelier', 'Sandrine Rousseau', 'Jadot', 'Hidalgo', 'Glucksmann', 'Ruffin', 'Attal', 'Bayrou',
     'Darmanin', 'Wauquiez', 'Ciotti', 'Marion Maréchal',
+    // présidentielle 2027 : candidats et pressentis (liste de décembre 2026). Nom
+    // seul quand il ne désigne que la personne, prénom + nom sinon (Philippe,
+    // Bertrand, Roussel, Hollande…).
+    'Knafo', 'Édouard Philippe', 'Xavier Bertrand', 'Villepin', 'Lisnard', 'Platret', 'Becht',
+    'Fabien Roussel', 'Nathalie Arthaud', 'Batho', 'Cazeneuve', 'François Hollande', 'Juan Branco',
+    'Kazib', 'Selma Labib', 'Polony', 'Dupont-Aignan', 'Philippot', 'Asselineau', 'Jean Lassalle',
+    'Philippe de Villiers',
     // étiquettes
     'lefties', 'leftist', 'leftists', 'libtard', 'libtards', 'liberals', 'écologiste', 'écologistes', 'écolo', 'écolos',
     'gaucho', 'gauchos', 'bobo', 'bobos', 'droitards', 'antifa', 'féministe', 'féministes', 'néoféministe', 'socialiste', 'socialistes',
@@ -54,6 +61,8 @@
     'MAGA', 'Trump', 'Biden', 'Kamala', 'Democrats', 'Republicans',
     // géopolitique
     'Gaza', 'Hamas', 'Israël', 'Palestine', 'sionistes', 'Poutine', 'Zelensky',
+    // médias
+    'Radio Nova', 'RadioNova',
     // mobilisations
     'manif', 'grève',
     // immigration
