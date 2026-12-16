@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name        X : fil sans politique ni religion
 // @namespace   Violentmonkey Scripts
-// @version     1.0.1
+// @version     1.0.2
 // @downloadURL https://github.com/grafmik/monkeyscripts/raw/refs/heads/main/x-feed-filter/x-feed-filter.user.js
 // @updateURL   https://github.com/grafmik/monkeyscripts/raw/refs/heads/main/x-feed-filter/x-feed-filter.user.js
 //
@@ -48,7 +48,7 @@
     'Darmanin', 'Wauquiez', 'Ciotti', 'Marion Maréchal',
     // étiquettes
     'lefties', 'leftist', 'leftists', 'libtard', 'libtards', 'liberals', 'écologiste', 'écologistes', 'écolo', 'écolos',
-    'gauchos', 'droitards', 'antifa', 'féministe', 'féministes', 'néoféministe', 'socialiste', 'socialistes',
+    'gaucho', 'gauchos', 'bobo', 'bobos', 'droitards', 'antifa', 'féministe', 'féministes', 'néoféministe', 'socialiste', 'socialistes',
     'communiste', 'communistes', 'fasciste', 'fascistes', 'nazis', 'Greta Thunberg',
     // politique US
     'MAGA', 'Trump', 'Biden', 'Kamala', 'Democrats', 'Republicans',
