@@ -25,9 +25,10 @@ Violentmonkey : supprimer alors l'ancien.
 | Uber Eats : masquer les plats en double | https://github.com/grafmik/monkeyscripts/raw/refs/heads/main/ubereats-dedup/ubereats-dedup.user.js |
 | Gemini Quick Delete & Next | https://github.com/grafmik/monkeyscripts/raw/refs/heads/main/gemini-delete-chat-keyb-shortcut/gemini-delete-chat-keyb-shortcut.user.js |
 | VSC Controller Persistent Resizer | https://github.com/grafmik/monkeyscripts/raw/refs/heads/main/video-speed-controller-bigger-font/video-speed-controller-bigger-font.user.js |
+| TikTok : vidéo entière en petite fenêtre | https://github.com/grafmik/monkeyscripts/raw/refs/heads/main/tiktok-video-entiere/tiktok-video-entiere.user.js |
 | Controleur Vitesse MarcBluerSky | https://github.com/grafmik/monkeyscripts/raw/refs/heads/main/marcbluersky-speeder/marcbluersky-speeder.user.js |
 | Panneau Score / Injection — Soi 6 Starship | https://github.com/grafmik/monkeyscripts/raw/refs/heads/main/soi-6-starship-injection/soi-6-starship-injection.user.js |
 
 À chaque modification d'un script : augmenter `@version`, sinon personne ne
 reçoit la mise à jour. La page 9mp.org/userscripts/ (dépôt
-grafmik/9mp.org.github.io) ne liste que les sept premiers.
+grafmik/9mp.org.github.io) ne liste que les huit premiers.
