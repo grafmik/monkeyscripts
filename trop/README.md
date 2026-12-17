@@ -85,6 +85,18 @@ Restent hors de portée d'une page web, par conception du navigateur : ⌘W,
 ⌘T, ⌘L, ⌘Q, la barre d'onglets. Fermer l'onglet reste donc possible, et c'est
 très bien comme ça.
 
+**Sauf sur un article ou un post en lecture** (v5.4) : ceux-là restent
+lisibles pendant le TROP. L'onglet qui en affiche un lève le voile : plus de
+scène, page utilisable (défilement, clics, vidéos), et le panneau dit
+**« Rendu dans 54:01 »** avec le voyant **ARTICLE** ou **LECTURE**. Dès que
+l'onglet affiche autre chose (le fil, un autre post), la séquence revient
+dans la seconde, là où elle en est. Pour y arriver pendant le TROP, la page
+étant bloquée : bouton Précédent du navigateur, adresse tapée (⌘L), lien
+ouvert depuis une autre appli, ou onglet déjà ouvert dessus. Sur la page d'un
+post, un article n'est reconnu qu'une fois son contenu chargé : la scène
+s'affiche une seconde ou deux avant de se retirer. Mettre un post en lecture
+reste impossible pendant le TROP (le bouton n'est montré qu'en dehors).
+
 ## Quand ça se déclenche
 
 Pas à l'arrivée : seulement quand on a **trop** utilisé X récemment. C'est une
@@ -122,6 +134,9 @@ post** pour annuler. Le choix est retenu et partagé entre onglets (clé
 encore la jauge. Ouvrir un autre post depuis celui-ci, ou revenir au fil,
 compte de nouveau. Le bouton n'apparaît ni sur un article (déjà figé), ni
 pendant le TROP.
+
+Articles et posts en lecture restent aussi **lisibles pendant le TROP** : voir
+[Ce qui est bloqué pendant la séquence](#ce-qui-est-bloqué-pendant-la-séquence).
 
 Les 15 minutes reviennent d'un coup, et seulement après **2 h**
 (`ATTENTE_MIN`) d'attente, de l'une de ces deux façons :
@@ -199,7 +214,10 @@ root fermé comme la scène, et reste **toujours affiché**, même pendant la
 séquence : il est placé dans le top layer (popover) et y repasse au-dessus de
 la scène au début de chaque TROP. Il montre alors **« Rendu dans 54:01 »**,
 le temps avant que la page soit rendue, et la barre se vide à mesure que
-l'attente passe (« jauge rendue à la fin »).
+l'attente passe (« jauge rendue à la fin »). Le voyant n'y reparaît que sur
+un article (**ARTICLE**) ou un post en lecture (**LECTURE**), que le TROP
+laisse lire. Le panneau s'élargit au besoin pour que le titre et le voyant
+tiennent côte à côte.
 
 ## Compatibilité avec Minimal Twitter
 

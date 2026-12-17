@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name        TROP : pause forcée à la Gaspar Noé
 // @namespace   Violentmonkey Scripts
-// @version     5.3.0
+// @version     5.4.0
 // @downloadURL https://github.com/grafmik/monkeyscripts/raw/refs/heads/main/trop/trop.user.js
 // @updateURL   https://github.com/grafmik/monkeyscripts/raw/refs/heads/main/trop/trop.user.js
 //
@@ -16,7 +16,7 @@
 // @connect     video.twimg.com
 //
 // @author      Mik
-// @description Après 15 minutes passées sur x.com (défiler les consomme 2 fois plus vite ; 2 h d'affilée loin de X les rendent ; lire un article X, ou un post mis « en lecture » d'un clic, ne compte pas), bloque tous les onglets à la fois pendant 2 h : « TROP » plein écran en blanc sur noir, qui bat comme un cœur, puis se brise lettre par lettre. Compte à rebours en haut à droite. Ajoute aussi un bouton « télécharger » sur chaque vidéo et GIF des posts (MP4 en meilleure qualité, rangé dans Téléchargements/x.com, 20 vidéos au plus par jauge de 15 minutes).
+// @description Après 15 minutes passées sur x.com (défiler les consomme 2 fois plus vite ; 2 h d'affilée loin de X les rendent ; lire un article X, ou un post mis « en lecture » d'un clic, ne compte pas et reste possible pendant le TROP), bloque tous les onglets à la fois pendant 2 h : « TROP » plein écran en blanc sur noir, qui bat comme un cœur, puis se brise lettre par lettre. Compte à rebours en haut à droite. Ajoute aussi un bouton « télécharger » sur chaque vidéo et GIF des posts (MP4 en meilleure qualité, rangé dans Téléchargements/x.com, 20 vidéos au plus par jauge de 15 minutes).
 // ==/UserScript==
 // Mise à jour : installer depuis le lien @downloadURL ci-dessus (pas depuis un
 // fichier local, que Violentmonkey ne relit jamais). Il revérifie ce lien chaque
@@ -231,10 +231,22 @@
     // - la jauge est pleine : l'onglet VISIBLE en lance une nouvelle, note le
     //   moment où la jauge sera rendue (la fin de la séquence), et l'événement
     //   « storage » fait démarrer tous les autres onglets au même instant.
+    // Un article, ou un post en lecture, reste lisible pendant le TROP : l'onglet
+    // qui l'affiche lève le voile (arreterRituel), et le rejoint, là où en est la
+    // séquence, dès qu'il affiche autre chose (fil, autre post).
+
+    // La séquence partagée court (de CLE jusqu'à la page rendue)
+    const phaseTrop = () => Date.now() - lireDebut() < T_FIN * 1000;
+    const pageLisible = () => lectureArticle() || enLecture();
+    let arreterRituel = null;
 
     function verifier() {
         const html = document.documentElement;
-        if (!html || enCours) return;
+        if (!html) return;
+        if (enCours) {
+            if (arreterRituel && pageLisible()) arreterRituel();
+            return;
+        }
         let debut = lireDebut();
         const maintenant = Date.now();
         if (maintenant - debut >= T_FIN * 1000) {
@@ -244,8 +256,9 @@
             if (!num(CLE_RECUP)) ecrire(CLE_RECUP, String(maintenant + T_FIN * 1000));
             ecrire(CLE, String(debut));
         }
+        if (pageLisible()) return;   // la séquence court, mais pas sur cette page
         enCours = true;
-        rituel(html, debut, () => { enCours = false; });
+        arreterRituel = rituel(html, debut, () => { enCours = false; arreterRituel = null; });
     }
 
     // Police chargée une fois pour toutes (quelques ms au plus)
@@ -307,12 +320,12 @@
             const racine = hoteCompteur.attachShadow({mode: 'closed'});
             const CSS = `
     .panneau {
-        position: fixed; top: 8px; right: 8px; z-index: 2147483646; width: 210px;
+        position: fixed; top: 8px; right: 8px; z-index: 2147483646; min-width: 210px;
         padding: 6px 10px 8px; border-radius: 8px; background: rgba(0,0,0,.8); color: #fff;
         font-variant-numeric: tabular-nums; pointer-events: none; user-select: none;
         box-shadow: 0 2px 10px rgba(0,0,0,.25);
     }
-    .tete { display: flex; align-items: center; justify-content: space-between; }
+    .tete { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
     .titre {
         font: 800 condensed 18px/1.2 ${POLICE}; letter-spacing: .04em; white-space: nowrap;
         transition: color .3s;
@@ -396,11 +409,13 @@
         majVideos();
 
         // Pendant le grand TROP, le panneau reste là et dit quand la page sera
-        // rendue ; la barre se vide à mesure que l'attente passe.
-        ui.voyant.style.display = enCours ? 'none' : '';
+        // rendue ; la barre se vide à mesure que l'attente passe. Si cet onglet
+        // montre un article ou un post en lecture, la séquence le laisse lire :
+        // le voyant dit pourquoi (ARTICLE ou LECTURE).
+        const trop = enCours || phaseTrop();
         // Le bouton « lecture » : seulement sur la page d'un post qui n'est pas
         // un article (celui-là fige déjà la jauge), et jamais pendant le TROP
-        const post = enCours ? null : postAffiche();
+        const post = trop ? null : postAffiche();
         const proposer = !!post && !lectureArticle();
         ui.bouton.style.display = proposer ? 'block' : 'none';
         if (proposer) {
@@ -408,10 +423,17 @@
             ui.bouton.classList.toggle('actif', lu);
             ui.bouton.textContent = lu ? '▶ Recompter ce post' : '⏸ Lire ce post sans compter';
             ui.bouton.title = lu
-                ? 'Ce post est en lecture : la jauge est figée tant qu\'il est affiché. Cliquer pour qu\'il compte de nouveau.'
-                : 'Figer la jauge tant que ce post est affiché, comme pour un article. Retenu : y revenir plus tard ne comptera pas non plus.';
+                ? 'Ce post est en lecture : la jauge est figée tant qu\'il est affiché, et il reste lisible pendant le TROP. Cliquer pour qu\'il compte de nouveau.'
+                : 'Figer la jauge tant que ce post est affiché, comme pour un article, et le garder lisible pendant le TROP. Retenu : y revenir plus tard ne comptera pas non plus.';
         }
-        if (enCours) {
+        if (trop) {
+            const article = !enCours && lectureArticle();
+            const lecture = !enCours && !article && enLecture();
+            ui.voyant.style.display = article || lecture ? '' : 'none';
+            ui.voyant.textContent = article ? 'ARTICLE' : 'LECTURE';
+            ui.voyant.classList.toggle('article', article);
+            ui.voyant.classList.toggle('lecture', lecture);
+            ui.voyant.classList.remove('actif');
             const reste = (lireDebut() + T_FIN * 1000 - Date.now()) / 1000;
             ui.titre.textContent = `Rendu dans ${duree(reste)}`;
             ui.titre.classList.remove('urgent');
@@ -421,6 +443,7 @@
             ui.perdu.textContent = '';
             return;
         }
+        ui.voyant.style.display = '';
 
         const conso = consommation();
         const s = secondesAvantTrop(conso);
@@ -1172,5 +1195,9 @@
             ajuster();
             requestAnimationFrame(image);
         });
+
+        // Arrêt anticipé (article ou post en lecture à l'écran) : la page est
+        // rendue sans fondu, la séquence continue ailleurs sur la même horloge
+        return terminer;
     }
 })();
