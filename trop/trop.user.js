@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name        TROP : pause forcée à la Gaspar Noé
 // @namespace   Violentmonkey Scripts
-// @version     5.2.0
+// @version     5.3.0
 // @downloadURL https://github.com/grafmik/monkeyscripts/raw/refs/heads/main/trop/trop.user.js
 // @updateURL   https://github.com/grafmik/monkeyscripts/raw/refs/heads/main/trop/trop.user.js
 //
@@ -16,7 +16,7 @@
 // @connect     video.twimg.com
 //
 // @author      Mik
-// @description Après 15 minutes passées sur x.com (défiler les consomme 2 fois plus vite ; 2 h d'affilée loin de X les rendent ; lire un article X ne compte pas), bloque tous les onglets à la fois pendant 2 h : « TROP » plein écran en blanc sur noir, qui bat comme un cœur, puis se brise lettre par lettre. Compte à rebours en haut à droite. Ajoute aussi un bouton « télécharger » sur chaque vidéo et GIF des posts (MP4 en meilleure qualité, rangé dans Téléchargements/x.com, 20 vidéos au plus par jauge de 15 minutes).
+// @description Après 15 minutes passées sur x.com (défiler les consomme 2 fois plus vite ; 2 h d'affilée loin de X les rendent ; lire un article X, ou un post mis « en lecture » d'un clic, ne compte pas), bloque tous les onglets à la fois pendant 2 h : « TROP » plein écran en blanc sur noir, qui bat comme un cœur, puis se brise lettre par lettre. Compte à rebours en haut à droite. Ajoute aussi un bouton « télécharger » sur chaque vidéo et GIF des posts (MP4 en meilleure qualité, rangé dans Téléchargements/x.com, 20 vidéos au plus par jauge de 15 minutes).
 // ==/UserScript==
 // Mise à jour : installer depuis le lien @downloadURL ci-dessus (pas depuis un
 // fichier local, que Violentmonkey ne relit jamais). Il revérifie ce lien chaque
@@ -90,6 +90,11 @@
     const CLE_BASE = 'trop:base', CLE_SURCOUT = 'trop:surcout', CLE_MAJ = 'trop:maj';
     const CLE_VU = 'trop:vu', CLE_DEFILE_VU = 'trop:defileVu';
     const CLE_ARTICLE_VU = 'trop:articleVu';   // dernier instant où un article était lu
+    // Posts mis « en lecture » par le bouton du panneau (sur la page d'un post) :
+    // comme un article, ils figent la jauge tant que leur page est affichée.
+    const CLE_LECTURES = 'trop:lectures';      // numéros des posts en lecture (JSON)
+    const CLE_LECTURE_VU = 'trop:lectureVu';   // dernier instant où l'un d'eux était affiché
+    const LECTURES_MAX = 200;                  // on oublie les plus anciens au-delà
     const CLE_RECUP = 'trop:recup';   // heure où la jauge revient à zéro (0 : pas épuisée)
     // Vidéos téléchargées depuis que la jauge est revenue à zéro : au plus
     // VIDEOS_MAX par jauge de BUDGET_MIN minutes, remis à zéro avec elle.
@@ -134,6 +139,28 @@
         return !!m && !!document.querySelector(`a[href*="/article/${m[1]}"]`);
     }
 
+    // Un post ordinaire (pas un article) peut aussi être lu sans compter : sur sa
+    // page /<compte>/status/<id>, le bouton du panneau le met « en lecture ». Le
+    // choix est retenu (CLE_LECTURES, commun aux onglets) : revenir plus tard sur
+    // ce post fige encore la jauge, tant qu'on ne l'a pas remis à compter.
+    const postAffiche = () => (location.pathname.match(/\/status\/(\d+)/) || [])[1] || null;
+    function lectures() {
+        try { return JSON.parse(lire(CLE_LECTURES)) || []; } catch (e) { return []; }
+    }
+    const enLecture = () => { const id = postAffiche(); return !!id && lectures().includes(id); };
+    function basculerLecture() {
+        const id = postAffiche();
+        if (!id || enCours) return;
+        const avant = lectures();
+        const mettre = !avant.includes(id);
+        const ids = avant.filter(x => x !== id);
+        if (mettre) ids.push(id);
+        ecrire(CLE_LECTURES, JSON.stringify(ids.slice(-LECTURES_MAX)));
+        // Effet immédiat, sans attendre le tic suivant (ni la fin de GRACE_MS)
+        ecrire(CLE_LECTURE_VU, mettre ? String(Date.now()) : '0');
+        toutVerifier();
+    }
+
     function avancer() {
         const now = Date.now();
         // Regardé = un onglet était déjà au premier plan au tic précédent. Lu AVANT
@@ -144,8 +171,10 @@
         if (auPremierPlan() && !enCours) {
             ecrire(CLE_VU, String(now));
             if (lectureArticle()) ecrire(CLE_ARTICLE_VU, String(now));
+            else if (enLecture()) ecrire(CLE_LECTURE_VU, String(now));
         }
-        const article = now - num(CLE_ARTICLE_VU) < GRACE_MS;
+        // Un article, ou un post mis en lecture, est à l'écran
+        const fige = now - num(CLE_ARTICLE_VU) < GRACE_MS || now - num(CLE_LECTURE_VU) < GRACE_MS;
         const maj = num(CLE_MAJ) || now;
         let dt = (now - maj) / 1000;
         if (dt <= 0) { ecrire(CLE_MAJ, String(now)); return; }
@@ -161,8 +190,9 @@
         } else if (absence >= ATTENTE_MIN * 60000) {
             base = 0; surcout = 0;                                   // 2 h loin de X : jauge rendue
             if (num(CLE_VIDEOS)) ecrire(CLE_VIDEOS, '0');
-        } else if (article) {
-            // on lit un article : jauge figée (ni remplie, ni décompte d'absence)
+        } else if (fige) {
+            // on lit un article ou un post en lecture : jauge figée (ni remplie,
+            // ni décompte d'absence)
         } else if (regarde) {
             base += dt;                                              // on regarde X : +1 s/s
             if (now - num(CLE_DEFILE_VU) < GRACE_MS) surcout += dt * (COUT_DEFILEMENT - 1);
@@ -294,6 +324,17 @@
     }
     .voyant.actif { background: #ff453a; color: #fff; }
     .voyant.article { background: #30d158; color: #000; }
+    .voyant.lecture { background: #0a84ff; color: #fff; }
+    .bouton {
+        display: none; box-sizing: border-box; width: 100%; margin: 6px 0 0; padding: 4px 6px;
+        border: 0; border-radius: 4px; appearance: none; -webkit-appearance: none;
+        pointer-events: auto; cursor: pointer; text-align: center; white-space: nowrap;
+        font: 600 11px/1.3 -apple-system, system-ui, sans-serif;
+        background: rgba(255,255,255,.14); color: rgba(255,255,255,.9); transition: background .2s;
+    }
+    .bouton:hover { background: rgba(255,255,255,.26); }
+    .bouton.actif { background: #0a84ff; color: #fff; }
+    .bouton.actif:hover { background: #409cff; }
     .barre {
         position: relative; height: 6px; margin-top: 5px; border-radius: 3px;
         overflow: hidden; background: rgba(255,255,255,.22);
@@ -335,7 +376,19 @@
             const total = el('', detail, '', 'span');
             const perdu = el('', detail, '', 'b');
             const videos = el('videos', panneau);
-            ui = {titre, voyant, regard, surcout, total, perdu, videos};
+            // Le seul endroit cliquable du panneau (pointer-events: auto). Il ne
+            // prend pas le focus : sinon l'espace, qui fait défiler X, le
+            // rebasculerait aussitôt.
+            const bouton = el('bouton', panneau, '', 'button');
+            bouton.type = 'button';
+            bouton.tabIndex = -1;
+            bouton.addEventListener('mousedown', e => e.preventDefault());
+            bouton.addEventListener('click', e => {
+                e.preventDefault();
+                e.stopPropagation();
+                basculerLecture();
+            });
+            ui = {titre, voyant, regard, surcout, total, perdu, videos, bouton};
         }
         // X peut remplacer le contenu de <html> : on se replace au besoin
         if (hoteCompteur.parentNode !== html) html.appendChild(hoteCompteur);
@@ -345,6 +398,19 @@
         // Pendant le grand TROP, le panneau reste là et dit quand la page sera
         // rendue ; la barre se vide à mesure que l'attente passe.
         ui.voyant.style.display = enCours ? 'none' : '';
+        // Le bouton « lecture » : seulement sur la page d'un post qui n'est pas
+        // un article (celui-là fige déjà la jauge), et jamais pendant le TROP
+        const post = enCours ? null : postAffiche();
+        const proposer = !!post && !lectureArticle();
+        ui.bouton.style.display = proposer ? 'block' : 'none';
+        if (proposer) {
+            const lu = lectures().includes(post);
+            ui.bouton.classList.toggle('actif', lu);
+            ui.bouton.textContent = lu ? '▶ Recompter ce post' : '⏸ Lire ce post sans compter';
+            ui.bouton.title = lu
+                ? 'Ce post est en lecture : la jauge est figée tant qu\'il est affiché. Cliquer pour qu\'il compte de nouveau.'
+                : 'Figer la jauge tant que ce post est affiché, comme pour un article. Retenu : y revenir plus tard ne comptera pas non plus.';
+        }
         if (enCours) {
             const reste = (lireDebut() + T_FIN * 1000 - Date.now()) / 1000;
             ui.titre.textContent = `Rendu dans ${duree(reste)}`;
@@ -364,11 +430,14 @@
         const rendue = !num(CLE_RECUP) && absence >= GRACE_MS && conso.regard + conso.surcout > 0;
         ui.titre.textContent = rendue ? `Rendu dans ${duree(ATTENTE_MIN * 60 - absence / 1000)}` : `${MOT} dans ${duree(s)}`;
         ui.titre.classList.toggle('urgent', !rendue && s < 60);
-        // Article en cours de lecture : le voyant passe au vert, « ARTICLE », jauge figée
+        // Jauge figée : le voyant passe au vert, « ARTICLE », pour un article X, au
+        // bleu, « LECTURE », pour un post mis en lecture avec le bouton
         const article = Date.now() - num(CLE_ARTICLE_VU) < GRACE_MS;
-        ui.voyant.textContent = article ? 'ARTICLE' : `×${COUT_DEFILEMENT}`;
+        const lecture = !article && Date.now() - num(CLE_LECTURE_VU) < GRACE_MS;
+        ui.voyant.textContent = article ? 'ARTICLE' : lecture ? 'LECTURE' : `×${COUT_DEFILEMENT}`;
         ui.voyant.classList.toggle('article', article);
-        ui.voyant.classList.toggle('actif', !article && Date.now() - num(CLE_DEFILE_VU) < GRACE_MS);
+        ui.voyant.classList.toggle('lecture', lecture);
+        ui.voyant.classList.toggle('actif', !article && !lecture && Date.now() - num(CLE_DEFILE_VU) < GRACE_MS);
 
         const regard = Math.min(conso.regard, BUDGET_S);
         const surcout = Math.min(conso.surcout, BUDGET_S - regard);
@@ -390,7 +459,8 @@
     }).observe(document, {childList: true});
     addEventListener('storage', e => {
         if (e.key === CLE) verifier();
-        if (e.key === CLE || e.key === CLE_BASE || e.key === CLE_SURCOUT || e.key === CLE_RECUP) majCompteur();
+        if (e.key === CLE || e.key === CLE_BASE || e.key === CLE_SURCOUT || e.key === CLE_RECUP
+            || e.key === CLE_LECTURES) majCompteur();
         if (e.key === CLE_VIDEOS) majVideos();
     });
     document.addEventListener('visibilitychange', toutVerifier);

@@ -112,6 +112,17 @@ Reconnaissance (relevée sur x.com le 2026-11-14) : l'adresse
 `/<compte>/status/<id>`, des liens vers `/<compte>/article/<même id>`. Un tweet
 qui cite un article, ou un article aperçu dans le fil, ne fige rien.
 
+**Un post peut aussi être lu sans compter** (v5.3). Sur la page d'un post
+(`/<compte>/status/<id>`, hors fil d'accueil), le panneau montre un bouton
+**⏸ Lire ce post sans compter**. Un clic met le post **en lecture** : la jauge
+est figée comme pour un article, tant que la page de ce post est affichée, et
+le voyant passe au bleu : **LECTURE**. Le bouton devient **▶ Recompter ce
+post** pour annuler. Le choix est retenu et partagé entre onglets (clé
+`trop:lectures`, les 200 derniers posts) : revenir plus tard sur ce post fige
+encore la jauge. Ouvrir un autre post depuis celui-ci, ou revenir au fil,
+compte de nouveau. Le bouton n'apparaît ni sur un article (déjà figé), ni
+pendant le TROP.
+
 Les 15 minutes reviennent d'un coup, et seulement après **2 h**
 (`ATTENTE_MIN`) d'attente, de l'une de ces deux façons :
 
@@ -166,19 +177,24 @@ Mis à jour chaque seconde, dans tous les onglets :
   Il descend d'une seconde par seconde, et passe **au rouge dans la dernière
   minute** ;
 - **le voyant ×2** s'allume en rouge tant qu'on défile : le compte à rebours
-  perd alors 2 s par seconde ;
+  perd alors 2 s par seconde. Il devient **ARTICLE** (vert) pendant la lecture
+  d'un article, **LECTURE** (bleu) sur un post mis en lecture : jauge figée ;
 - **la barre** se remplit du temps passé à regarder (blanc) et de ce que le
   défilement a coûté en plus (rouge) ;
 - dessous : le budget consommé, et ce qui a été perdu à défiler ;
 - la ligne **⬇ vidéos**, dès la première vidéo téléchargée : combien sur 20,
   en rouge à 20 / 20. Elle disparaît pendant le TROP. La progression d'un
-  téléchargement se lit sur le bouton de la vidéo, pas dans le panneau.
+  téléchargement se lit sur le bouton de la vidéo, pas dans le panneau ;
+- sur la page d'un post, le bouton **⏸ Lire ce post sans compter** (voir
+  [Quand ça se déclenche](#quand-ça-se-déclenche)).
 
 Quitter X fige le compte. Si la fenêtre reste visible sans avoir le focus
 (autre appli à côté, second écran), le titre devient **« Rendu dans 119:59 »** :
 le décompte avant que la jauge soit rendue.
 
-Le panneau laisse passer les clics (`pointer-events: none`), vit dans un shadow
+Le panneau laisse passer les clics (`pointer-events: none`), sauf sur son
+bouton « lecture », qui ne prend pas le focus (l'espace continue de faire
+défiler X sans le rebasculer). Il vit dans un shadow
 root fermé comme la scène, et reste **toujours affiché**, même pendant la
 séquence : il est placé dans le top layer (popover) et y repasse au-dessus de
 la scène au début de chaque TROP. Il montre alors **« Rendu dans 54:01 »**,
