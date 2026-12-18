@@ -28,6 +28,7 @@ Violentmonkey : supprimer alors l'ancien.
 | TikTok : vidéo entière en petite fenêtre | https://github.com/grafmik/monkeyscripts/raw/refs/heads/main/tiktok-video-entiere/tiktok-video-entiere.user.js |
 | Controleur Vitesse MarcBluerSky | https://github.com/grafmik/monkeyscripts/raw/refs/heads/main/marcbluersky-speeder/marcbluersky-speeder.user.js |
 | Panneau Score / Injection — Soi 6 Starship | https://github.com/grafmik/monkeyscripts/raw/refs/heads/main/soi-6-starship-injection/soi-6-starship-injection.user.js |
+| YouTube : chat à la hauteur de la fenêtre | https://github.com/grafmik/monkeyscripts/raw/refs/heads/main/youtube-chat-hauteur/youtube-chat-hauteur.user.js |
 
 À chaque modification d'un script : augmenter `@version`, sinon personne ne
 reçoit la mise à jour. La page 9mp.org/userscripts/ (dépôt
