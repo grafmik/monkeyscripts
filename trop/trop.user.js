@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name        TROP : pause forcée à la Gaspar Noé
 // @namespace   Violentmonkey Scripts
-// @version     5.5.0
+// @version     5.5.1
 // @downloadURL https://github.com/grafmik/monkeyscripts/raw/refs/heads/main/trop/trop.user.js
 // @updateURL   https://github.com/grafmik/monkeyscripts/raw/refs/heads/main/trop/trop.user.js
 //
@@ -671,7 +671,8 @@
             const reste = VIDEOS_MAX - num(CLE_VIDEOS);
             b.style.background = reste > 0 ? FOND_ACTIF : FOND_GRIS;
             b.style.cursor = reste > 0 ? 'pointer' : 'not-allowed';
-            b.title = reste > 0 ? `Télécharger la vidéo (encore ${reste} sur ${VIDEOS_MAX})` : texteQuota();
+            b.title = (reste > 0 ? `Télécharger la vidéo (encore ${reste} sur ${VIDEOS_MAX})` : texteQuota())
+                + (b.dataset.echec ? `\nDernier échec : ${b.dataset.echec}` : '');
         });
         b.addEventListener('mouseleave', () => { if (!b.dataset.etat) b.style.background = FOND_REPOS; });
         return {b, texte};
@@ -722,12 +723,14 @@
 
             const taille = await enregistrer(cible.url, nom,
                 f => etat('cours', Math.floor(100 * f) + ' %', FOND_ACTIF));
+            delete bouton.b.dataset.echec;
             etat('fait', '', 'rgba(0,186,124,.9)',
                 `Téléchargée : ${DOSSIER_VIDEOS}/${nom}` + (taille ? ` (${tailleMo(taille)})` : ''));
             repos(2500);
         } catch (e) {
             console.warn(TAG, e);
             rendreVideo();   // un échec ne compte pas
+            bouton.b.dataset.echec = e.message;   // reste dans l'infobulle au survol
             etat('erreur', '!', 'rgba(244,33,46,.9)', 'Échec : ' + e.message + ' (cliquer pour réessayer)');
             setTimeout(() => { delete bouton.b.dataset.etat; }, 100);
         }
