@@ -383,8 +383,11 @@ styles et les polices, Trusted Types, champ de saisie en `autofocus`) :
   avec le jeton et des paramètres au hasard (le widget officiel ajoute des
   paramètres et en-têtes calculés par du code brouillé). Firefox de test
   **déconnecté** : la GIF d'un post NASA arrive sous
-  `x.com_NASA_2131513609939272163.mp4`, bouton vert. **Non vérifié connecté**
-  (lecture de `memoizedProps.tweet`) : aucun profil connecté à X sous la main.
+  `x.com_NASA_2131513609939272163.mp4`, bouton vert. Connecté (Chrome de Mik,
+  même code exécuté dans la page, sans le script installé) : 4 vidéos du fil
+  sur 4 retrouvées par leur `poster`, MP4 1920×1080 et bon compte. Non rejoué :
+  le clic sur le bouton dans un navigateur connecté, et le passage par
+  `wrappedJSObject` dans Firefox.
 - dossier `x.com` (v5.2, 2026-12-16, même Firefox, Firefox 162) : option
   décochée, la vidéo d'un post arrive à la racine sous
   `x.com_NASA_2131513609939272163.mp4`, bouton vert, compteur à 1. Option
