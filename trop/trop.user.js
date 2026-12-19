@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name        TROP : pause forcée à la Gaspar Noé
 // @namespace   Violentmonkey Scripts
-// @version     5.5.1
+// @version     5.5.2
 // @downloadURL https://github.com/grafmik/monkeyscripts/raw/refs/heads/main/trop/trop.user.js
 // @updateURL   https://github.com/grafmik/monkeyscripts/raw/refs/heads/main/trop/trop.user.js
 //
@@ -615,14 +615,26 @@
     // propriétés React de l'<article> (memoizedProps.tweet), avec
     // extended_entities.media[].video_info. On le lit en priorité : rien à
     // demander à personne. Firefox cache ces propriétés au script derrière une
-    // « Xray » : wrappedJSObject les rend visibles.
+    // « Xray » : wrappedJSObject les rend visibles. Mais les tableaux de la page
+    // refusent ensuite nos fonctions (filter, sort → « Permission denied to
+    // access object ») : on recopie les parties utiles chez nous, par le
+    // JSON.stringify de la page (qui n'appelle aucune de nos fonctions).
     function postDeLaPage(el) {
         const brut = el.wrappedJSObject || el;
+        const J = (window.wrappedJSObject || window).JSON;
+        const copie = o => { try { return o == null ? o : JSON.parse(J.stringify(o)); } catch (e) { return null; } };
+        const extraire = (t, cite) => t && t.id_str ? {
+            id_str: String(t.id_str),
+            user: {screen_name: String(t.user?.screen_name || t.core?.user_results?.result?.legacy?.screen_name || '')},
+            extended_entities: copie(t.extended_entities),
+            mediaDetails: copie(t.mediaDetails),
+            quoted_status: cite ? null : extraire(t.quoted_tweet || t.quoted_status, true),
+        } : null;
         const k = Object.keys(brut).find(k => k.startsWith('__reactFiber'));
         let f = k && brut[k];
         for (let d = 0; f && d < 80; d++, f = f.return) {
             const t = f.memoizedProps && f.memoizedProps.tweet;
-            if (t && t.id_str) return t;
+            if (t && t.id_str) return extraire(t, false);
         }
         return null;
     }

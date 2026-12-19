@@ -287,7 +287,10 @@ cherche dans cet ordre :
 
 1. **dans la page elle-même** (v5.5) : connecté, x.com garde l'objet du post
    dans les propriétés React de l'`<article>` (`memoizedProps.tweet`), avec
-   `extended_entities.media[].video_info`. Rien à demander à personne ;
+   `extended_entities.media[].video_info`. Rien à demander à personne.
+   Dans Firefox, ces objets de la page refusent les fonctions du script
+   (`filter`, `sort` → « Permission denied to access object ») : le script en
+   recopie d'abord les parties utiles par le `JSON.stringify` de la page (v5.5.2) ;
 2. **pour un GIF**, le MP4 porte la même clé que l'image d'attente :
    `…/tweet_video_thumb/<CLÉ>` → `video.twimg.com/tweet_video/<CLÉ>.mp4`,
    connecté ou non ;
@@ -388,6 +391,12 @@ styles et les polices, Trusted Types, champ de saisie en `autofocus`) :
   sur 4 retrouvées par leur `poster`, MP4 1920×1080 et bon compte. Non rejoué :
   le clic sur le bouton dans un navigateur connecté, et le passage par
   `wrappedJSObject` dans Firefox.
+- lecture dans la page sous Firefox (v5.5.2, 2026-12-19) : chez Mik, connecté,
+  le bouton échouait avec « Permission denied to access object ». Reproduit à
+  l'identique dans le Firefox de test (Violentmonkey, injection `content`, faux
+  `<article>` React créé par la page) ; avec la recopie, les vraies fonctions
+  `postDeLaPage` + `videosDuPost` rendent le bon compte et le MP4 du plus haut
+  débit. Non rejoué : le clic sur un vrai post connecté.
 - dossier `x.com` (v5.2, 2026-12-16, même Firefox, Firefox 162) : option
   décochée, la vidéo d'un post arrive à la racine sous
   `x.com_NASA_2131513609939272163.mp4`, bouton vert, compteur à 1. Option
