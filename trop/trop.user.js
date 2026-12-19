@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name        TROP : pause forcée à la Gaspar Noé
 // @namespace   Violentmonkey Scripts
-// @version     5.4.0
+// @version     5.5.0
 // @downloadURL https://github.com/grafmik/monkeyscripts/raw/refs/heads/main/trop/trop.user.js
 // @updateURL   https://github.com/grafmik/monkeyscripts/raw/refs/heads/main/trop/trop.user.js
 //
@@ -592,22 +592,39 @@
         const liste = [];
         const ajouter = (post, cite) => {
             if (!post) return;
-            for (const m of post.mediaDetails || []) {
+            const medias = post.mediaDetails || post.extended_entities?.media || [];
+            for (const m of medias) {
                 const mp4 = (m.video_info?.variants || []).filter(v => v.content_type === 'video/mp4');
                 if (!mp4.length) continue;
                 mp4.sort((a, b) => (b.bitrate || 0) - (a.bitrate || 0));   // meilleure qualité d'abord
                 liste.push({
                     cle: cleImage(m.media_url_https),
                     url: mp4[0].url,
-                    compte: post.user?.screen_name || 'x',
+                    compte: post.user?.screen_name || post.core?.user_results?.result?.legacy?.screen_name || 'x',
                     idPost: post.id_str,
                     cite,
                 });
             }
         };
         ajouter(d, false);
-        ajouter(d.quoted_tweet, true);
+        ajouter(d.quoted_tweet || d.quoted_status, true);
         return liste;
+    }
+
+    // Connecté, x.com a déjà les MP4 en main : l'objet du post est dans les
+    // propriétés React de l'<article> (memoizedProps.tweet), avec
+    // extended_entities.media[].video_info. On le lit en priorité : rien à
+    // demander à personne. Firefox cache ces propriétés au script derrière une
+    // « Xray » : wrappedJSObject les rend visibles.
+    function postDeLaPage(el) {
+        const brut = el.wrappedJSObject || el;
+        const k = Object.keys(brut).find(k => k.startsWith('__reactFiber'));
+        let f = k && brut[k];
+        for (let d = 0; f && d < 80; d++, f = f.return) {
+            const t = f.memoizedProps && f.memoizedProps.tweet;
+            if (t && t.id_str) return t;
+        }
+        return null;
     }
 
     // Numéro du post qui contient la vidéo : le lien permanent de l'<article>
@@ -680,7 +697,21 @@
         try {
             const id = idDuPost(article);
             if (!id) throw new Error('numéro du post introuvable');
-            const videos = videosDuPost(await lirePost(id));
+            // D'abord la page elle-même (connecté), puis le service public des
+            // tweets intégrés, que X refuse désormais souvent (403).
+            const dePage = postDeLaPage(video) || postDeLaPage(article);
+            let videos = dePage ? videosDuPost(dePage) : [];
+            // GIF : son MP4 porte la même clé que l'image d'attente,
+            // …/tweet_video_thumb/<CLÉ> → video.twimg.com/tweet_video/<CLÉ>.mp4
+            const gif = (video.poster || '').match(/\/tweet_video_thumb\/([\w-]+)/);
+            if (!videos.length && gif) {
+                const auteur = h => (h.match(new RegExp(`^/([^/]+)/status/${id}(?:/|$)`)) || [])[1];
+                const compte = [...article.querySelectorAll('a[href*="/status/"]')]
+                    .map(l => auteur(l.getAttribute('href') || '')).find(Boolean)
+                    || auteur(location.pathname) || 'x';
+                videos = [{cle: gif[1], url: `https://video.twimg.com/tweet_video/${gif[1]}.mp4`, compte, idPost: id, cite: false}];
+            }
+            if (!videos.length) videos = videosDuPost(await lirePost(id));
             if (!videos.length) throw new Error('aucune vidéo dans les données du post');
             const cle = cleImage(video.poster || '');
             const cible = videos.find(v => cle && v.cle === cle) || (videos.length === 1 ? videos[0] : null);

@@ -281,18 +281,24 @@ se fait hors de la page (navigateur ou Violentmonkey), le verrouillage n'y
 touche pas. Le panneau ne le suit pas, le navigateur s'en charge.
 
 **D'où viennent les fichiers.** La vidéo que X affiche arrive en petits
-morceaux (HLS, adresse `blob:`) : inutilisable telle quelle. Mais X publie,
-pour chaque post, la liste de ses MP4 complets dans toutes les qualités : c'est
-le service des tweets intégrés, `cdn.syndication.twimg.com/tweet-result?id=<numéro>`,
-public, le même que l'on soit connecté ou non. Le script :
+morceaux (HLS, adresse `blob:`) : inutilisable telle quelle. Mais les adresses
+des MP4 complets, dans toutes les qualités, existent ailleurs. Le script les
+cherche dans cet ordre :
 
-1. trouve le numéro du post (lien permanent de l'`<article>`, celui qui porte
-   l'heure) ;
-2. lit la fiche du post sur ce service (une fois par post), post cité compris ;
-3. relie la `<video>` cliquée à son média grâce à son image d'attente
-   (`poster`), qui porte la même clé que la vignette du média ;
-4. fait enregistrer le MP4 au plus haut débit, depuis `video.twimg.com`, par
-   `GM_download`.
+1. **dans la page elle-même** (v5.5) : connecté, x.com garde l'objet du post
+   dans les propriétés React de l'`<article>` (`memoizedProps.tweet`), avec
+   `extended_entities.media[].video_info`. Rien à demander à personne ;
+2. **pour un GIF**, le MP4 porte la même clé que l'image d'attente :
+   `…/tweet_video_thumb/<CLÉ>` → `video.twimg.com/tweet_video/<CLÉ>.mp4`,
+   connecté ou non ;
+3. **en dernier recours**, le service des tweets intégrés,
+   `cdn.syndication.twimg.com/tweet-result?id=<numéro>`. Depuis décembre 2026,
+   X le refuse (403 « Forbidden ») aux requêtes qui n'ont pas la signature
+   brouillée de son widget officiel : il ne sert presque plus.
+
+La `<video>` cliquée est reliée à son média par son image d'attente
+(`poster`), qui porte la même clé que la vignette du média ; le MP4 au plus
+haut débit est enregistré par `GM_download`.
 
 x.com n'a pas le droit de lire ce service (CORS, CSP) : le script passe par
 `GM_xmlhttpRequest`, d'où `@grant GM_xmlhttpRequest` et les deux `@connect`
@@ -301,6 +307,8 @@ x.com n'a pas le droit de lire ce service (CORS, CSP) : le script passe par
 **Limites** : la 4K pèse lourd (72 Mo pour la vidéo de l'essai) ; sans
 l'option, elle passe en mémoire avant d'être enregistrée. Un post protégé,
 supprimé ou réservé aux adultes peut manquer au service public (bouton rouge).
+**Déconnecté**, seules les GIF se téléchargent : les vidéos donnent le bouton
+rouge (le service public refuse, la page n'a pas les MP4).
 
 ## Choix d'implémentation
 
@@ -371,6 +379,12 @@ styles et les polices, Trusted Types, champ de saisie en `autofocus`) :
   44,8 s. En v4.3 le même final se joue de 575 s à 600 s ;
 - (v3) captures à chaque étape (entrée, battements, fissures, chute, fondu), en
   1440 × 900 et en portrait 390 × 844 : le mot tient dans la largeur.
+- MP4 lus dans la page (v5.5, 2026-12-19) : `tweet-result` renvoie 403 même
+  avec le jeton et des paramètres au hasard (le widget officiel ajoute des
+  paramètres et en-têtes calculés par du code brouillé). Firefox de test
+  **déconnecté** : la GIF d'un post NASA arrive sous
+  `x.com_NASA_2131513609939272163.mp4`, bouton vert. **Non vérifié connecté**
+  (lecture de `memoizedProps.tweet`) : aucun profil connecté à X sous la main.
 - dossier `x.com` (v5.2, 2026-12-16, même Firefox, Firefox 162) : option
   décochée, la vidéo d'un post arrive à la racine sous
   `x.com_NASA_2131513609939272163.mp4`, bouton vert, compteur à 1. Option
