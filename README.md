@@ -33,4 +33,4 @@ Violentmonkey : supprimer alors l'ancien.
 
 À chaque modification d'un script : augmenter `@version`, sinon personne ne
 reçoit la mise à jour. La page 9mp.org/userscripts/ (dépôt
-grafmik/9mp.org.github.io) ne liste que les huit premiers.
+grafmik/9mp.org.github.io) ne les liste pas tous.
