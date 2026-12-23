@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name        TROP : pause forcée à la Gaspar Noé
 // @namespace   Violentmonkey Scripts
-// @version     5.5.2
+// @version     5.6.0
 // @downloadURL https://github.com/grafmik/monkeyscripts/raw/refs/heads/main/trop/trop.user.js
 // @updateURL   https://github.com/grafmik/monkeyscripts/raw/refs/heads/main/trop/trop.user.js
 //
@@ -16,7 +16,7 @@
 // @connect     video.twimg.com
 //
 // @author      Mik
-// @description Après 15 minutes passées sur x.com (défiler les consomme 2 fois plus vite ; 2 h d'affilée loin de X les rendent ; lire un article X, ou un post mis « en lecture » d'un clic, ne compte pas et reste possible pendant le TROP), bloque tous les onglets à la fois pendant 2 h : « TROP » plein écran en blanc sur noir, qui bat comme un cœur, puis se brise lettre par lettre. Compte à rebours en haut à droite. Ajoute aussi un bouton « télécharger » sur chaque vidéo et GIF des posts (MP4 en meilleure qualité, rangé dans Téléchargements/x.com, 20 vidéos au plus par jauge de 15 minutes).
+// @description Après 15 minutes passées sur x.com (défiler les consomme 2 fois plus vite ; 2 h 15 d'affilée loin de X les rendent ; lire un article X, ou un post mis « en lecture » d'un clic, ne compte pas et reste possible pendant le TROP), bloque tous les onglets à la fois pendant 2 h 15 : « TROP » plein écran en blanc sur noir, qui bat comme un cœur, puis se brise lettre par lettre. Compte à rebours en haut à droite. Ajoute aussi un bouton « télécharger » sur chaque vidéo et GIF des posts (MP4 en meilleure qualité, rangé dans Téléchargements/x.com, 10 vidéos au plus par jauge de 15 minutes).
 // ==/UserScript==
 // Mise à jour : installer depuis le lien @downloadURL ci-dessus (pas depuis un
 // fichier local, que Violentmonkey ne relit jamais). Il revérifie ce lien chaque
@@ -40,22 +40,22 @@
     // zéro aussi ; revenir avant annule ce décompte.
     const BUDGET_MIN = 15;
     const COUT_DEFILEMENT = 2;
-    const ATTENTE_MIN = 120;
-    // Chronologie, en secondes depuis le début de la séquence. 120 minutes en tout,
-    // en cinq parts égales : ~24 min où le mot bat et tremble, puis 24 min par
+    const ATTENTE_MIN = 135;
+    // Chronologie, en secondes depuis le début de la séquence. 135 minutes en tout,
+    // en cinq parts égales : ~27 min où le mot bat et tremble, puis 27 min par
     // lettre — elle se fissure lentement, une fissure après l'autre, de plus en
     // plus vite, jusqu'à ce que ses éclats tombent —, puis le fondu.
-    const DUREE_TOTALE = ATTENTE_MIN * 60;   // 120 minutes en tout
+    const DUREE_TOTALE = ATTENTE_MIN * 60;   // 135 minutes en tout
     const T_ENTREE = 0.9;       // zoom d'entrée des lettres
-    const ECART_FISSURE = DUREE_TOTALE / (MOT.length + 1);  // 24 min par lettre
+    const ECART_FISSURE = DUREE_TOTALE / (MOT.length + 1);  // 27 min par lettre
     const PAUSE_LETTRES = 3;    // silence entre la chute d'une lettre et la lettre suivante
     const DUREE_CHUTE = 1.8;    // de la chute des éclats à leur disparition
     const DUREE_BRIS = ECART_FISSURE - PAUSE_LETTRES;  // de la première fissure au dernier éclat
-    const T_AVANT_CHUTE = DUREE_BRIS - DUREE_CHUTE;    // la lettre se fissure pendant ~23 min 55
+    const T_AVANT_CHUTE = DUREE_BRIS - DUREE_CHUTE;    // la lettre se fissure pendant ~26 min 55
     const DUREE_FONDU = 3.8;    // du dernier éclat à la page rendue
-    // Durée du final, de la première fissure à la page rendue (~96 min)
+    // Durée du final, de la première fissure à la page rendue (~108 min)
     const DUREE_FINAL = (MOT.length - 1) * ECART_FISSURE + DUREE_BRIS + DUREE_FONDU;
-    const T_FISSURE = DUREE_TOTALE - DUREE_FINAL;   // première lettre qui se fissure (~24 min)
+    const T_FISSURE = DUREE_TOTALE - DUREE_FINAL;   // première lettre qui se fissure (~27 min)
     const T_COEUR = T_FISSURE - 0.3;                // fin des battements, juste avant
     const T_FONDU = T_FISSURE + (MOT.length - 1) * ECART_FISSURE + DUREE_BRIS;  // le noir s'efface
     const T_FIN = DUREE_TOTALE;   // la page est rendue à l'utilisateur
@@ -99,7 +99,7 @@
     // Vidéos téléchargées depuis que la jauge est revenue à zéro : au plus
     // VIDEOS_MAX par jauge de BUDGET_MIN minutes, remis à zéro avec elle.
     const CLE_VIDEOS = 'trop:videos';
-    const VIDEOS_MAX = 20;
+    const VIDEOS_MAX = 10;
     const lireDebut = () => num(CLE);
     const BUDGET_S = BUDGET_MIN * 60;
     const GRACE_MS = 1500;      // au-delà de ce silence, plus aucun onglet au premier plan
@@ -188,7 +188,7 @@
         } else if (enCours || recup) {
             // pendant la séquence, ou jauge épuisée en attente : solde gelé
         } else if (absence >= ATTENTE_MIN * 60000) {
-            base = 0; surcout = 0;                                   // 2 h loin de X : jauge rendue
+            base = 0; surcout = 0;                                   // 2 h 15 loin de X : jauge rendue
             if (num(CLE_VIDEOS)) ecrire(CLE_VIDEOS, '0');
         } else if (fige) {
             // on lit un article ou un post en lecture : jauge figée (ni remplie,
@@ -518,7 +518,7 @@
     const DOSSIER_VIDEOS = 'x.com';
     const TAG = '[TROP vidéos]';
 
-    // Ligne « ⬇ 3 / 20 vidéos » du panneau, dès la première vidéo ; masquée
+    // Ligne « ⬇ 3 / 10 vidéos » du panneau, dès la première vidéo ; masquée
     // pendant le TROP
     function majVideos() {
         if (!ui) return;
@@ -1094,7 +1094,7 @@
         // cours de séquence montre le même instant.
         // On ne redessine qu'à chaque nouvelle image de la « pellicule »
         // (IMAGES_PAR_S, 24/s) et pas à chaque rafraîchissement de l'écran
-        // (60/s ou plus) : 2,5 fois moins de calcul pendant 2 h, sans
+        // (60/s ou plus) : 2,5 fois moins de calcul pendant 2 h 15, sans
         // différence à l'œil, puisque le tremblement saute déjà à 24 images/s.
         // dessiner() ne dépend que de t, donc sauter des rafraîchissements ne
         // change rien à ce qui est montré.
