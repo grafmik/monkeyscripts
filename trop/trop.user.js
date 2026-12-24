@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name        TROP : pause forcée à la Gaspar Noé
 // @namespace   Violentmonkey Scripts
-// @version     5.6.0
+// @version     5.7.0
 // @downloadURL https://github.com/grafmik/monkeyscripts/raw/refs/heads/main/trop/trop.user.js
 // @updateURL   https://github.com/grafmik/monkeyscripts/raw/refs/heads/main/trop/trop.user.js
 //
@@ -16,7 +16,7 @@
 // @connect     video.twimg.com
 //
 // @author      Mik
-// @description Après 15 minutes passées sur x.com (défiler les consomme 2 fois plus vite ; 2 h 15 d'affilée loin de X les rendent ; lire un article X, ou un post mis « en lecture » d'un clic, ne compte pas et reste possible pendant le TROP), bloque tous les onglets à la fois pendant 2 h 15 : « TROP » plein écran en blanc sur noir, qui bat comme un cœur, puis se brise lettre par lettre. Compte à rebours en haut à droite. Ajoute aussi un bouton « télécharger » sur chaque vidéo et GIF des posts (MP4 en meilleure qualité, rangé dans Téléchargements/x.com, 10 vidéos au plus par jauge de 15 minutes).
+// @description Après 15 minutes passées sur x.com (défiler les consomme 2 fois plus vite ; 2 h 15 d'affilée loin de X les rendent ; lire un article X, ou un post mis « en lecture » d'un clic, ne compte pas et reste possible pendant le TROP), bloque tous les onglets à la fois pendant 2 h 15 : « TROP » plein écran en blanc sur noir, qui bat comme un cœur, puis se brise lettre par lettre. Compte à rebours en haut à droite. Ajoute aussi un bouton « télécharger » sur chaque vidéo et GIF des posts (MP4 en meilleure qualité, rangé dans Téléchargements/x.com, 10 vidéos au plus par jauge de 15 minutes ; coche verte sur celles déjà téléchargées).
 // ==/UserScript==
 // Mise à jour : installer depuis le lien @downloadURL ci-dessus (pas depuis un
 // fichier local, que Violentmonkey ne relit jamais). Il revérifie ce lien chaque
@@ -100,6 +100,10 @@
     // VIDEOS_MAX par jauge de BUDGET_MIN minutes, remis à zéro avec elle.
     const CLE_VIDEOS = 'trop:videos';
     const VIDEOS_MAX = 10;
+    // Vidéos déjà enregistrées, pour leur coche verte (clés, JSON). Contrairement
+    // au compteur, cette liste survit à la jauge.
+    const CLE_TELECHARGEES = 'trop:telechargees';
+    const TELECHARGEES_MAX = 2000;             // on oublie les plus anciennes au-delà
     const lireDebut = () => num(CLE);
     const BUDGET_S = BUDGET_MIN * 60;
     const GRACE_MS = 1500;      // au-delà de ce silence, plus aucun onglet au premier plan
@@ -639,6 +643,21 @@
         return null;
     }
 
+    // Vidéos déjà enregistrées. Une vidéo se reconnaît à la clé de son image
+    // d'attente (la même dans le fil, sur la page du post ou en citation), à
+    // défaut au numéro du post.
+    const telechargees = () => {
+        try { return JSON.parse(lire(CLE_TELECHARGEES)) || []; } catch (e) { return []; }
+    };
+    const cleVideo = (video, article) =>
+        video.poster ? cleImage(video.poster) : 'post:' + idDuPost(article);
+    function retenirVideo(cle) {
+        const cles = telechargees().filter(c => c !== cle);
+        cles.push(cle);
+        ecrire(CLE_TELECHARGEES, JSON.stringify(cles.slice(-TELECHARGEES_MAX)));
+    }
+    const fichiers = new Map();   // clé → « x.com/nom.mp4 (12 Mo) », le temps de la page
+
     // Numéro du post qui contient la vidéo : le lien permanent de l'<article>
     // (celui qui porte l'heure), sinon le premier lien /compte/status/<id>.
     function idDuPost(article) {
@@ -653,8 +672,10 @@
 
     const FOND_REPOS = 'rgba(15,20,25,.75)', FOND_ACTIF = 'rgba(29,155,240,.9)';
     const FOND_GRIS = 'rgba(83,100,113,.9)';
+    const FOND_FAIT = 'rgba(0,186,124,.9)', FOND_FAIT_SURVOL = 'rgb(0,150,100)';
     const ICONE = 'M12 3v11.17l-4.59-4.58L6 11l6 6 6-6-1.41-1.41L13 14.17V3h-2zM5 19h14v2H5z';
-    function creerBouton() {
+    const COCHE = 'M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z';
+    function creerBouton(video, article) {
         const b = document.createElement('button');
         b.type = 'button';
         b.title = 'Télécharger la vidéo';
@@ -677,17 +698,32 @@
         const texte = document.createElement('span');
         texte.style.display = 'none';
         b.append(svg, texte);
-        // Au survol : bleu s'il en reste, gris une fois le quota atteint ; l'infobulle dit combien
-        b.addEventListener('mouseenter', () => {
+        // Hors téléchargement : flèche sur fond sombre, ou coche verte si la vidéo
+        // est déjà enregistrée (un clic la télécharge à nouveau). Au survol : bleu
+        // (vert foncé pour la coche) s'il en reste, gris une fois le quota atteint ;
+        // l'infobulle dit combien.
+        let survol = false;
+        const habiller = () => {
             if (b.dataset.etat) return;
+            const cle = cleVideo(video, article);
+            const fait = telechargees().includes(cle);
             const reste = VIDEOS_MAX - num(CLE_VIDEOS);
-            b.style.background = reste > 0 ? FOND_ACTIF : FOND_GRIS;
+            const icone = fait ? COCHE : ICONE;
+            if (p.getAttribute('d') !== icone) p.setAttribute('d', icone);
+            b.style.background = survol && reste <= 0 ? FOND_GRIS
+                : fait ? (survol ? FOND_FAIT_SURVOL : FOND_FAIT)
+                : survol ? FOND_ACTIF : FOND_REPOS;
             b.style.cursor = reste > 0 ? 'pointer' : 'not-allowed';
-            b.title = (reste > 0 ? `Télécharger la vidéo (encore ${reste} sur ${VIDEOS_MAX})` : texteQuota())
+            const action = fait ? 'Télécharger à nouveau' : 'Télécharger la vidéo';
+            b.setAttribute('aria-label', fait ? 'Déjà téléchargée : télécharger à nouveau' : action);
+            b.title = (fait ? `Déjà téléchargée${fichiers.has(cle) ? ' : ' + fichiers.get(cle) : ''}\n` : '')
+                + (reste > 0 ? `${action} (encore ${reste} sur ${VIDEOS_MAX})` : texteQuota())
                 + (b.dataset.echec ? `\nDernier échec : ${b.dataset.echec}` : '');
-        });
-        b.addEventListener('mouseleave', () => { if (!b.dataset.etat) b.style.background = FOND_REPOS; });
-        return {b, texte};
+        };
+        b.addEventListener('mouseenter', () => { survol = true; habiller(); });
+        b.addEventListener('mouseleave', () => { survol = false; habiller(); });
+        habiller();
+        return {b, texte, icone: p, habiller};
     }
     const texteQuota = () =>
         `Déjà ${VIDEOS_MAX} vidéos téléchargées : le compteur revient à zéro avec la jauge de ${BUDGET_MIN} minutes`;
@@ -698,15 +734,22 @@
         if (bouton.b.dataset.etat === 'cours' || enCours) return;
         const etat = (e, texte, fond, titre) => {
             bouton.b.dataset.etat = e; bouton.texte.textContent = texte;
+            bouton.icone.setAttribute('d', ICONE);
             bouton.texte.style.display = texte ? '' : 'none';
             bouton.b.style.background = fond; if (titre) bouton.b.title = titre;
         };
-        const repos = delai => setTimeout(() => { delete bouton.b.dataset.etat; bouton.b.style.background = FOND_REPOS; }, delai);
+        const repos = () => {
+            delete bouton.b.dataset.etat;
+            bouton.texte.textContent = ''; bouton.texte.style.display = 'none';
+            bouton.habiller();
+        };
         if (!reserverVideo()) {
             etat('quota', `${VIDEOS_MAX}/${VIDEOS_MAX}`, FOND_GRIS, texteQuota());
-            return repos(2500);
+            setTimeout(repos, 2500);
+            return;
         }
         etat('cours', '…', FOND_ACTIF);
+        const cleFaite = cleVideo(video, article);   // X peut changer la vidéo entre-temps
         try {
             const id = idDuPost(article);
             if (!id) throw new Error('numéro du post introuvable');
@@ -736,9 +779,9 @@
             const taille = await enregistrer(cible.url, nom,
                 f => etat('cours', Math.floor(100 * f) + ' %', FOND_ACTIF));
             delete bouton.b.dataset.echec;
-            etat('fait', '', 'rgba(0,186,124,.9)',
-                `Téléchargée : ${DOSSIER_VIDEOS}/${nom}` + (taille ? ` (${tailleMo(taille)})` : ''));
-            repos(2500);
+            retenirVideo(cleFaite);
+            fichiers.set(cleFaite, `${DOSSIER_VIDEOS}/${nom}` + (taille ? ` (${tailleMo(taille)})` : ''));
+            repos();   // la coche verte reste
         } catch (e) {
             console.warn(TAG, e);
             rendreVideo();   // un échec ne compte pas
@@ -766,13 +809,18 @@
     // le repose s'il a été retiré de la page.
     const boutons = new WeakMap();
     function equiper(video) {
-        if (boutons.get(video)?.isConnected) return;
+        const pose = boutons.get(video);
+        if (pose?.b.isConnected) {
+            // Rouge « ! » : on n'y touche pas, seul le survol l'efface
+            if (!pose.b.dataset.echec) pose.habiller();
+            return;
+        }
         const article = video.closest('article');
         if (!article) return;
         if (!video.getBoundingClientRect().width) return;   // pas encore affichée : on repassera
         const boite = conteneurDe(video);
         if (getComputedStyle(boite).position === 'static') boite.style.position = 'relative';
-        const bouton = creerBouton();
+        const bouton = creerBouton(video, article);
         // Sur le bouton lui-même (pas en capture sur la page) : le clic ne doit ni
         // ouvrir le post, ni mettre la vidéo en pause, ni passer en plein écran.
         for (const t of ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'dblclick', 'touchstart']) {
@@ -783,7 +831,7 @@
             telecharger(video, article, bouton);
         });
         boite.appendChild(bouton.b);
-        boutons.set(video, bouton.b);
+        boutons.set(video, bouton);
     }
 
     // À document-start, <body> n'existe pas encore : on attend qu'il soit là.
@@ -796,6 +844,8 @@
         new MutationObserver(() => {
             if (!prevu) { prevu = true; setTimeout(parcourir, 300); }
         }).observe(document.body, {childList: true, subtree: true});
+        // Vidéo enregistrée depuis un autre onglet : sa coche apparaît ici aussi
+        window.addEventListener('storage', e => { if (e.key === CLE_TELECHARGEES) parcourir(); });
         parcourir();
     }
     // Seulement sur X : ailleurs (si l'on ajoute des @match), pas de bouton.

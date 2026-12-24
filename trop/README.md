@@ -257,9 +257,16 @@ plusieurs vidéos), dans le sous-dossier **`x.com`** des téléchargements. Le c
 | --- | --- |
 | flèche sur fond sombre | prêt ; bleu au survol, l'infobulle dit combien il en reste |
 | `…` puis `37 %` | téléchargement en cours |
-| vert | fichier enregistré (nom et taille dans l'infobulle) |
+| coche sur fond vert | vidéo déjà téléchargée ; cliquer pour la télécharger à nouveau |
 | rouge `!` | échec, raison dans l'infobulle ; cliquer pour réessayer |
 | gris, `10/10` | limite atteinte : rien n'est téléchargé |
+
+**La coche verte reste** (v5.7) : après un rechargement, dans les autres onglets,
+et partout où la même vidéo réapparaît (fil, page du post, citation). Le script
+retient les 2 000 dernières vidéos (`trop:telechargees`, dans le navigateur) ;
+effacer les données de x.com efface les coches. La liste part de zéro : les
+vidéos téléchargées avant la v5.7 n'ont pas de coche. Télécharger à nouveau
+compte dans la limite comme un premier téléchargement.
 
 **10 vidéos au plus par jauge.** Le compteur (`trop:videos`, partagé entre
 onglets) compte chaque téléchargement lancé ; un échec est rendu. Il revient à
@@ -382,6 +389,11 @@ styles et les polices, Trusted Types, champ de saisie en `autofocus`) :
   44,8 s. En v4.3 le même final se joue de 575 s à 600 s ;
 - (v3) captures à chaque étape (entrée, battements, fissures, chute, fondu), en
   1440 × 900 et en portrait 390 × 844 : le mot tient dans la largeur.
+- coche verte (v5.7, 2026-12-24, Chromium sans fenêtre, fausse page x.com et
+  `GM_download` simulé) : la coche remplace la flèche à la fin, reste après 3 s
+  et après rechargement, apparaît dans un second onglet ; un nouveau clic
+  relance le téléchargement et compte ; échec → rouge puis coche ; à 10/10,
+  clic refusé puis coche. Non rejoué sur le vrai x.com ni dans Violentmonkey.
 - MP4 lus dans la page (v5.5, 2026-12-19) : `tweet-result` renvoie 403 même
   avec le jeton et des paramètres au hasard (le widget officiel ajoute des
   paramètres et en-têtes calculés par du code brouillé). Firefox de test
