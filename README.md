@@ -29,6 +29,7 @@ Violentmonkey : supprimer alors l'ancien.
 | Panneau Score / Injection — Soi 6 Starship | https://github.com/grafmik/monkeyscripts/raw/refs/heads/main/soi-6-starship-injection/soi-6-starship-injection.user.js |
 | YouTube : chat à la hauteur de la fenêtre | https://github.com/grafmik/monkeyscripts/raw/refs/heads/main/youtube-chat-hauteur/youtube-chat-hauteur.user.js |
 | YouTube : titres anglais en version originale | https://github.com/grafmik/monkeyscripts/raw/refs/heads/main/youtube-titres-originaux/youtube-titres-originaux.user.js |
+| YouTube : bouton « Tout lire » sur une chaîne | https://github.com/grafmik/monkeyscripts/raw/refs/heads/main/youtube-tout-lire/youtube-tout-lire.user.js |
 
 À chaque modification d'un script : augmenter `@version`, sinon personne ne
 reçoit la mise à jour. La page 9mp.org/userscripts/ (dépôt
