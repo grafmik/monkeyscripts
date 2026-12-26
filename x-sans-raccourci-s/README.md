@@ -1,4 +1,4 @@
-# X : la touche S n'ouvre plus le menu Partager (ni X, ni R)
+# X : touches S, X et R réservées à Speeder
 
 Trois touches par défaut de Speeder / MikSpeeder font autre chose sur X :
 
@@ -12,8 +12,8 @@ Avec le script, X ne reçoit plus ces touches. Speeder, si. Partager, bloquer et
 répondre marchent toujours à la souris, et les autres raccourcis de X (J, K, L,
 T, B, O, U) ne changent pas.
 
-Le nom du script ne parle que de S, la seule touche de la v1.0.0 : le changer en
-ferait un autre script pour Violentmonkey, à réinstaller à la main.
+Jusqu'à la v1.1.0, il s'appelait « X : la touche S n'ouvre plus le menu
+Partager ». Le dossier garde son nom : c'est l'adresse des mises à jour.
 
 ## Installation
 

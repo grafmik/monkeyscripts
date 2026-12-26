@@ -13,15 +13,16 @@ version dès que `@version` augmente. Pour ne pas attendre : tableau de bord →
 « Vérifier les mises à jour ». Recharger ensuite les onglets déjà ouverts, qui
 gardent l'ancienne version.
 
-Changer `@name` ou `@namespace` fait d'un script un nouveau script pour
-Violentmonkey : supprimer alors l'ancien.
+Changer `@name` ou `@namespace` : la mise à jour automatique renomme le script
+sur place. Mais réinstaller depuis le lien sans avoir fait cette mise à jour
+crée un doublon : supprimer alors l'ancien.
 
 | Script | Lien d'installation |
 | --- | --- |
 | TROP : pause forcée à la Gaspar Noé (+ téléchargement des vidéos X) | https://github.com/grafmik/monkeyscripts/raw/refs/heads/main/trop/trop.user.js |
 | X : fil sans politique ni religion | https://github.com/grafmik/monkeyscripts/raw/refs/heads/main/x-feed-filter/x-feed-filter.user.js |
 | X : menu de gauche cliquable sur les boutons seulement | https://github.com/grafmik/monkeyscripts/raw/refs/heads/main/x-menu-clic/x-menu-clic.user.js |
-| X : la touche S n'ouvre plus le menu Partager (ni X, ni R : touches gardées pour Speeder) | https://github.com/grafmik/monkeyscripts/raw/refs/heads/main/x-sans-raccourci-s/x-sans-raccourci-s.user.js |
+| X : touches S, X et R réservées à Speeder | https://github.com/grafmik/monkeyscripts/raw/refs/heads/main/x-sans-raccourci-s/x-sans-raccourci-s.user.js |
 | Instagram : barre de contrôle vidéo | https://github.com/grafmik/monkeyscripts/raw/refs/heads/main/instagram-video-controls/instagram-video-controls.user.js |
 | Uber Eats : masquer les plats en double | https://github.com/grafmik/monkeyscripts/raw/refs/heads/main/ubereats-dedup/ubereats-dedup.user.js |
 | Gemini Quick Delete & Next | https://github.com/grafmik/monkeyscripts/raw/refs/heads/main/gemini-delete-chat-keyb-shortcut/gemini-delete-chat-keyb-shortcut.user.js |

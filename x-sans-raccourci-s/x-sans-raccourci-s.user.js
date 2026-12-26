@@ -1,7 +1,7 @@
 // ==UserScript==
-// @name        X : la touche S n'ouvre plus le menu Partager
+// @name        X : touches S, X et R réservées à Speeder
 // @namespace   Violentmonkey Scripts
-// @version     1.1.0
+// @version     1.1.1
 // @downloadURL https://github.com/grafmik/monkeyscripts/raw/refs/heads/main/x-sans-raccourci-s/x-sans-raccourci-s.user.js
 // @updateURL   https://github.com/grafmik/monkeyscripts/raw/refs/heads/main/x-sans-raccourci-s/x-sans-raccourci-s.user.js
 //
@@ -20,8 +20,6 @@
 // jour ; pour forcer : tableau de bord → « Vérifier les mises à jour ». Une
 // version n'est prise que si @version augmente. Recharger ensuite les onglets
 // déjà ouverts : ils gardent l'ancienne version.
-// Le nom ne parle que de S (v1.0.0) : le changer en ferait un autre script pour
-// Violentmonkey, à réinstaller à la main.
 
 (() => {
   'use strict';
