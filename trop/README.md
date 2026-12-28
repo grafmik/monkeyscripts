@@ -1,16 +1,16 @@
 # TROP : pause forcée à la Gaspar Noé
 
 X est fait pour qu'on y reste. Ce script impose un temps d'arrêt **quand on y a
-passé trop de temps** (15 minutes cumulées, défiler les consomme deux fois plus
+passé trop de temps** (14 minutes cumulées, défiler les consomme deux fois plus
 vite, et seules 2 h 15 d'affilée loin de X les rendent), en même temps sur tous les onglets X : la
 page est **bloquée 2 h 15** et le mot **TROP** envahit l'écran, en blanc sur
 noir, sur toute la largeur. Il bat comme un cœur qui s'emballe pendant vingt-sept
 minutes, puis chaque lettre se fissure lentement, vingt-sept minutes chacune, avant
-de tomber en éclats, et la page réapparaît avec ses 15 minutes rendues.
+de tomber en éclats, et la page réapparaît avec ses 14 minutes rendues.
 
 Il pose aussi un **bouton de téléchargement** sur chaque vidéo des posts X
 (MP4 en meilleure qualité, rangé dans `Téléchargements/x.com`), avec une
-limite : **10 vidéos par jauge de 15 minutes**. Voir [Télécharger les vidéos](#télécharger-les-vidéos).
+limite : **8 vidéos par jauge de 14 minutes**. Voir [Télécharger les vidéos](#télécharger-les-vidéos).
 
 ## Installation
 
@@ -100,14 +100,14 @@ reste impossible pendant le TROP (le bouton n'est montré qu'en dehors).
 ## Quand ça se déclenche
 
 Pas à l'arrivée : seulement quand on a **trop** utilisé X récemment. C'est une
-**jauge de 15 minutes** qui se remplit quand on regarde, et **ne se vide pas
+**jauge de 14 minutes** qui se remplit quand on regarde, et **ne se vide pas
 peu à peu quand on part** :
 
 - chaque seconde passée **à regarder** X (onglet au premier plan **et** fenêtre
   active) la remplit d'**une** seconde ;
 - chaque seconde passée **à défiler** la remplit de **deux** : défiler fait monter
   la jauge deux fois plus vite. En défilant sans arrêt, elle se remplit en
-  ~7 min 30 ;
+  ~7 min ;
 - **quitter X** arrête de la remplir, mais ne rend rien seconde par seconde : il
   lance un **décompte de 2 h 15** (voir plus bas). « Quitter X », c'est changer d'onglet, réduire la fenêtre,
   **changer de bureau (Space)** ou passer sur une autre appli : tout ce qui fait
@@ -138,7 +138,7 @@ pendant le TROP.
 Articles et posts en lecture restent aussi **lisibles pendant le TROP** : voir
 [Ce qui est bloqué pendant la séquence](#ce-qui-est-bloqué-pendant-la-séquence).
 
-Les 15 minutes reviennent d'un coup, et seulement après **2 h 15**
+Les 14 minutes reviennent d'un coup, et seulement après **2 h 15**
 (`ATTENTE_MIN`) d'attente, de l'une de ces deux façons :
 
 - **en partant de X** : dès qu'aucun onglet X n'est plus au premier plan, le
@@ -180,10 +180,10 @@ site (`localStorage`, clés `trop:base`, `trop:surcout`, `trop:maj`, `trop:vu`,
 ## Le panneau en haut à droite
 
 ```
-TROP dans 4:25                  [×2]
+TROP dans 3:25                  [×2]
 ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬────────────
-10:35 / 15:00       −5:20 en défilant
-⬇ 3 / 10 vidéos
+10:35 / 14:00       −5:20 en défilant
+⬇ 3 / 8 vidéos
 ```
 
 Mis à jour chaque seconde, dans tous les onglets :
@@ -197,8 +197,8 @@ Mis à jour chaque seconde, dans tous les onglets :
 - **la barre** se remplit du temps passé à regarder (blanc) et de ce que le
   défilement a coûté en plus (rouge) ;
 - dessous : le budget consommé, et ce qui a été perdu à défiler ;
-- la ligne **⬇ vidéos**, dès la première vidéo téléchargée : combien sur 10,
-  en rouge à 10 / 10. Elle disparaît pendant le TROP. La progression d'un
+- la ligne **⬇ vidéos**, dès la première vidéo téléchargée : combien sur 8,
+  en rouge à 8 / 8. Elle disparaît pendant le TROP. La progression d'un
   téléchargement se lit sur le bouton de la vidéo, pas dans le panneau ;
 - sur la page d'un post, le bouton **⏸ Lire ce post sans compter** (voir
   [Quand ça se déclenche](#quand-ça-se-déclenche)).
@@ -259,7 +259,7 @@ plusieurs vidéos), dans le sous-dossier **`x.com`** des téléchargements. Le c
 | `…` puis `37 %` | téléchargement en cours |
 | coche sur fond vert | vidéo déjà téléchargée ; cliquer pour la télécharger à nouveau |
 | rouge `!` | échec, raison dans l'infobulle ; cliquer pour réessayer |
-| gris, `10/10` | limite atteinte : rien n'est téléchargé |
+| gris, `8/8` | limite atteinte : rien n'est téléchargé |
 
 **La coche verte reste** (v5.7) : après un rechargement, dans les autres onglets,
 et partout où la même vidéo réapparaît (fil, page du post, citation). Le script
@@ -268,7 +268,7 @@ effacer les données de x.com efface les coches. La liste part de zéro : les
 vidéos téléchargées avant la v5.7 n'ont pas de coche. Télécharger à nouveau
 compte dans la limite comme un premier téléchargement.
 
-**10 vidéos au plus par jauge.** Le compteur (`trop:videos`, partagé entre
+**8 vidéos au plus par jauge.** Le compteur (`trop:videos`, partagé entre
 onglets) compte chaque téléchargement lancé ; un échec est rendu. Il revient à
 zéro en même temps que la jauge : à la fin d'un TROP, ou après 2 h 15 d'affilée
 loin de X.

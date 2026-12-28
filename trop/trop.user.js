@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name        TROP : pause forcée à la Gaspar Noé
 // @namespace   Violentmonkey Scripts
-// @version     5.7.0
+// @version     5.8.0
 // @downloadURL https://github.com/grafmik/monkeyscripts/raw/refs/heads/main/trop/trop.user.js
 // @updateURL   https://github.com/grafmik/monkeyscripts/raw/refs/heads/main/trop/trop.user.js
 //
@@ -16,7 +16,7 @@
 // @connect     video.twimg.com
 //
 // @author      Mik
-// @description Après 15 minutes passées sur x.com (défiler les consomme 2 fois plus vite ; 2 h 15 d'affilée loin de X les rendent ; lire un article X, ou un post mis « en lecture » d'un clic, ne compte pas et reste possible pendant le TROP), bloque tous les onglets à la fois pendant 2 h 15 : « TROP » plein écran en blanc sur noir, qui bat comme un cœur, puis se brise lettre par lettre. Compte à rebours en haut à droite. Ajoute aussi un bouton « télécharger » sur chaque vidéo et GIF des posts (MP4 en meilleure qualité, rangé dans Téléchargements/x.com, 10 vidéos au plus par jauge de 15 minutes ; coche verte sur celles déjà téléchargées).
+// @description Après 14 minutes passées sur x.com (défiler les consomme 2 fois plus vite ; 2 h 15 d'affilée loin de X les rendent ; lire un article X, ou un post mis « en lecture » d'un clic, ne compte pas et reste possible pendant le TROP), bloque tous les onglets à la fois pendant 2 h 15 : « TROP » plein écran en blanc sur noir, qui bat comme un cœur, puis se brise lettre par lettre. Compte à rebours en haut à droite. Ajoute aussi un bouton « télécharger » sur chaque vidéo et GIF des posts (MP4 en meilleure qualité, rangé dans Téléchargements/x.com, 8 vidéos au plus par jauge de 14 minutes ; coche verte sur celles déjà téléchargées).
 // ==/UserScript==
 // Mise à jour : installer depuis le lien @downloadURL ci-dessus (pas depuis un
 // fichier local, que Violentmonkey ne relit jamais). Il revérifie ce lien chaque
@@ -38,7 +38,7 @@
     // c'est l'attente. À la fin, la jauge revient à zéro. Quitter X ne la vide pas
     // peu à peu, mais rester ATTENTE_MIN minutes D'AFFILÉE loin de X la remet à
     // zéro aussi ; revenir avant annule ce décompte.
-    const BUDGET_MIN = 15;
+    const BUDGET_MIN = 14;
     const COUT_DEFILEMENT = 2;
     const ATTENTE_MIN = 135;
     // Chronologie, en secondes depuis le début de la séquence. 135 minutes en tout,
@@ -99,7 +99,7 @@
     // Vidéos téléchargées depuis que la jauge est revenue à zéro : au plus
     // VIDEOS_MAX par jauge de BUDGET_MIN minutes, remis à zéro avec elle.
     const CLE_VIDEOS = 'trop:videos';
-    const VIDEOS_MAX = 10;
+    const VIDEOS_MAX = 8;
     // Vidéos déjà enregistrées, pour leur coche verte (clés, JSON). Contrairement
     // au compteur, cette liste survit à la jauge.
     const CLE_TELECHARGEES = 'trop:telechargees';
@@ -522,7 +522,7 @@
     const DOSSIER_VIDEOS = 'x.com';
     const TAG = '[TROP vidéos]';
 
-    // Ligne « ⬇ 3 / 10 vidéos » du panneau, dès la première vidéo ; masquée
+    // Ligne « ⬇ 3 / 8 vidéos » du panneau, dès la première vidéo ; masquée
     // pendant le TROP
     function majVideos() {
         if (!ui) return;
