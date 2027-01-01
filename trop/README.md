@@ -258,7 +258,7 @@ plusieurs vidéos), dans le sous-dossier **`x.com`** des téléchargements. Le c
 | flèche sur fond sombre | prêt ; bleu au survol, l'infobulle dit combien il en reste |
 | `…` puis `37 %` | téléchargement en cours |
 | coche sur fond vert | vidéo déjà téléchargée ; cliquer pour la télécharger à nouveau |
-| rouge `!` | échec, raison dans l'infobulle ; cliquer pour réessayer |
+| rouge `!` | échec ; l'infobulle donne la raison, la version du script et l'étape qui a manqué ; cliquer pour réessayer |
 | gris, `8/8` | limite atteinte : rien n'est téléchargé |
 
 **La coche verte reste** (v5.7) : après un rechargement, dans les autres onglets,
@@ -297,7 +297,9 @@ cherche à ces endroits :
    et les propriétés React n'en gardent que des références (`tweet.__id`,
    `media.__id`). Le script remonte depuis la vidéo jusqu'à l'environnement
    Relay, puis suit les liens : post → `media_entities2` → `video_info` →
-   `variants`. Connecté ou non ;
+   `variants`. Connecté ou non. Si la vidéo n'est pas dans les médias du post
+   (publicité, carte…), il cherche son numéro de fichier dans tout le magasin
+   et prend la plus grande image (v5.8.2) ;
 2. **dans les propriétés de la page** (v5.5, ancienne appli de X, essayée
    d'abord) : connecté, x.com garde l'objet du post dans les propriétés React
    de l'`<article>` (`memoizedProps.tweet`), avec
@@ -401,8 +403,11 @@ styles et les polices, Trusted Types, champ de saisie en `autofocus`) :
   Violentmonkey 2.49 (sans l'option « Use browser download API ») : vidéo de
   35 Mo et GIF enregistrés, taille exacte. Chromium, `GM_download` simulé : les
   deux vidéos 4K d'un même post (`_1`, `_2`), image d'attente personnalisée,
-  fils de profils ; rediffusion d'un direct → bouton rouge, message clair. Non
-  rejoué : connecté, et une vidéo dans un post cité.
+  fils de profils ; rediffusion d'un direct → bouton rouge, message clair.
+  v5.8.2, mêmes navigateurs : vidéos dans un post cité (fichier au nom de
+  l'auteur cité ; la v5.8.1 échouait dans un fil, « numéro du post
+  introuvable »), recherche dans tout le magasin avec le post caché exprès.
+  Non rejoué : connecté, et une vraie publicité.
 - coche verte (v5.7, 2026-12-24, Chromium sans fenêtre, fausse page x.com et
   `GM_download` simulé) : la coche remplace la flèche à la fin, reste après 3 s
   et après rechargement, apparaît dans un second onglet ; un nouveau clic

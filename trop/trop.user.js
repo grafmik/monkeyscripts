@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name        TROP : pause forcée à la Gaspar Noé
 // @namespace   Violentmonkey Scripts
-// @version     5.8.1
+// @version     5.8.2
 // @downloadURL https://github.com/grafmik/monkeyscripts/raw/refs/heads/main/trop/trop.user.js
 // @updateURL   https://github.com/grafmik/monkeyscripts/raw/refs/heads/main/trop/trop.user.js
 //
@@ -521,6 +521,7 @@
     // « / » remplacé par le navigateur.
     const DOSSIER_VIDEOS = 'x.com';
     const TAG = '[TROP vidéos]';
+    const VERSION = typeof GM_info === 'object' && GM_info.script ? GM_info.script.version : '?';
 
     // Ligne « ⬇ 3 / 8 vidéos » du panneau, dès la première vidéo ; masquée
     // pendant le TROP
@@ -659,21 +660,30 @@
         }
         return null;
     }
-    function videosDuMagasin(video) {
+    function videosDuMagasin(video, article, journal) {
         const estEnv = o => !!o && typeof o === 'object' && typeof o.getStore === 'function';
-        let idMedia = '', idTweet = '', direct = false, env = null;
-        for (let f = fibreDe(video), d = 0; f && !env && d < 2000; d++, f = f.return) {
-            const p = f.memoizedProps;
-            if (!p || typeof p !== 'object') continue;
-            if (!idMedia && p.media && p.media.__id) idMedia = String(p.media.__id);
-            if (!idTweet && p.broadcast) direct = true;
-            if (!idTweet && p.tweet && p.tweet.__id) idTweet = String(p.tweet.__id);
-            const v = p.value;
-            env = [p.environment, v, v && typeof v === 'object' ? v.environment : null].find(estEnv) || null;
+        let idMedia = '', idTweet = '', direct = false, env = null, niveaux = 0;
+        // Numéro du fichier : …/amplify_video/<n>/…, …/ext_tw_video_thumb/<n>/…
+        const numero = url => (String(url || '').match(/\/(?:amplify_video|ext_tw_video|tweet_video)(?:_thumb)?\/(\d+)\//) || [])[1] || '';
+        let idFichier = numero(video.poster);
+        for (let f = fibreDe(video); f && !env && niveaux < 2000; niveaux++, f = f.return) {
+            try {   // une propriété de la page peut refuser d'être lue
+                const p = f.memoizedProps;
+                if (!p || typeof p !== 'object') continue;
+                if (!idMedia && p.media && p.media.__id) idMedia = String(p.media.__id);
+                if (!idTweet && p.broadcast) direct = true;
+                if (!idFichier && p.content && p.content.mediaAssetUrl) idFichier = numero(p.content.mediaAssetUrl);
+                if (!idTweet && p.tweet && p.tweet.__id) idTweet = String(p.tweet.__id);
+                const v = p.value;
+                env = [p.environment, v, v && typeof v === 'object' ? v.environment : null].find(estEnv) || null;
+            } catch (e) { /* niveau suivant */ }
         }
+        // Pour l'infobulle, si rien n'est trouvé
+        journal.push(`page ${niveaux}`, idTweet ? 'post oui' : 'post non', idMedia ? 'média oui' : 'média non',
+            idFichier ? 'numéro oui' : 'numéro non', env ? 'magasin oui' : 'magasin non');
         // Un direct, ou sa rediffusion, n'existe qu'en morceaux (HLS)
         if (direct) throw Object.assign(new Error('diffusion en direct, X n\'en donne pas de MP4'), {final: true});
-        if (!idTweet || !env) return [];
+        if (!env) return [];
         const source = env.getStore().getSource();
         const suivre = (o, champ) => o && o[champ] && o[champ].__ref ? source.get(String(o[champ].__ref)) : null;
         const suivreTous = (o, champ) => {
@@ -684,12 +694,11 @@
             }
             return liste;
         };
-        const post = source.get(idTweet);
-        if (!post) return [];
+        const liste = [];
+        const post = idTweet ? source.get(idTweet) : null;
         const auteur = suivre(suivre(suivre(post, 'core'), 'user_results'), 'result');
         const compte = String(suivre(auteur, 'core')?.screen_name || suivre(auteur, 'legacy')?.screen_name || 'x');
-        const champ = Object.keys(post).find(k => k.startsWith('media_entities'));   // « media_entities2 »
-        const liste = [];
+        const champ = post && Object.keys(post).find(k => k.startsWith('media_entities'));   // « media_entities2 »
         for (const m of suivreTous(post, champ)) {
             const mp4 = suivreTous(suivre(m, 'video_info'), 'variants')
                 .filter(v => v.content_type === 'video/mp4')
@@ -704,7 +713,31 @@
                 exacte: !!idMedia && String(m.__id) === idMedia,   // celle que l'on a cliquée
             });
         }
-        return liste;
+        journal.push(`vidéos du post ${liste.length}`);
+        const cle = cleImage(video.poster || '');
+        if (!idFichier || liste.some(v => v.exacte || v.cle === cle)) return liste;
+        // Pas dans les médias du post (publicité, carte…) : on cherche les MP4 de
+        // ce numéro dans tout le magasin, et l'on garde la plus grande image.
+        const motif = new RegExp(`https:\\\\?/\\\\?/video\\.twimg\\.com[^"\\s]*?/${idFichier}[^"\\s]*?\\.mp4`, 'g');
+        const surface = u => { const m = u.match(/\/(\d+)x(\d+)\//); return m ? m[1] * m[2] : 0; };
+        let mieux = '';
+        const ids = source.getRecordIDs();
+        for (let i = 0; i < ids.length; i++) {
+            const fiche = source.get(String(ids[i]));
+            if (!fiche) continue;
+            for (const k of Object.keys(fiche)) {
+                let x; try { x = fiche[k]; } catch (e) { continue; }
+                if (typeof x !== 'string' || !x.includes(idFichier)) continue;
+                for (const brute of x.match(motif) || []) {
+                    const u = brute.replace(/\\/g, '');
+                    if (!mieux || surface(u) > surface(mieux)) mieux = u;
+                }
+            }
+        }
+        journal.push(mieux ? 'recherche oui' : 'recherche non');
+        if (!mieux) return liste;
+        const idPost = post ? String(post.rest_id) : idDuPost(article) || idFichier;
+        return [{cle, url: mieux, compte, idPost, cite: false, exacte: true}];
     }
 
     // Vidéos déjà enregistrées. Une vidéo se reconnaît à la clé de son image
@@ -814,18 +847,19 @@
         }
         etat('cours', '…', FOND_ACTIF);
         const cleFaite = cleVideo(video, article);   // X peut changer la vidéo entre-temps
+        const journal = [];   // où la recherche s'est arrêtée, pour l'infobulle
         try {
-            const id = idDuPost(article);
-            if (!id) throw new Error('numéro du post introuvable');
+            const id = idDuPost(article);   // absent de certains articles : la page suffit alors
             // D'abord la page elle-même (ancienne appli de X, puis nouvelle), enfin
             // le service public des tweets intégrés, que X refuse désormais (403).
             const dePage = postDeLaPage(video) || postDeLaPage(article);
             let videos = dePage ? videosDuPost(dePage) : [];
             if (!videos.length) {
-                try { videos = videosDuMagasin(video); }
+                try { videos = videosDuMagasin(video, article, journal); }
                 catch (e) {
                     if (e.final) throw e;
                     console.warn(TAG, 'données de la page illisibles', e);
+                    journal.push('erreur : ' + e.message);
                 }
             }
             // GIF : son MP4 porte la même clé que l'image d'attente,
@@ -838,7 +872,10 @@
                     || auteur(location.pathname) || 'x';
                 videos = [{cle: gif[1], url: `https://video.twimg.com/tweet_video/${gif[1]}.mp4`, compte, idPost: id, cite: false}];
             }
-            if (!videos.length) videos = videosDuPost(await lirePost(id));
+            if (!videos.length) {
+                if (!id) throw new Error('numéro du post introuvable');
+                videos = videosDuPost(await lirePost(id));
+            }
             if (!videos.length) throw new Error('aucune vidéo dans les données du post');
             const cle = cleImage(video.poster || '');
             const cible = videos.find(v => v.exacte) || videos.find(v => cle && v.cle === cle) || (videos.length === 1 ? videos[0] : null);
@@ -854,10 +891,11 @@
             fichiers.set(cleFaite, `${DOSSIER_VIDEOS}/${nom}` + (taille ? ` (${tailleMo(taille)})` : ''));
             repos();   // la coche verte reste
         } catch (e) {
-            console.warn(TAG, e);
+            const raison = e.message + (e.final ? '' : ` [TROP ${VERSION} ; ${journal.join(', ') || 'page non lue'}]`);
+            console.warn(TAG, raison, e);
             rendreVideo();   // un échec ne compte pas
-            bouton.b.dataset.echec = e.message;   // reste dans l'infobulle au survol
-            etat('erreur', '!', 'rgba(244,33,46,.9)', 'Échec : ' + e.message + ' (cliquer pour réessayer)');
+            bouton.b.dataset.echec = raison;   // reste dans l'infobulle au survol
+            etat('erreur', '!', 'rgba(244,33,46,.9)', 'Échec : ' + raison + ' (cliquer pour réessayer)');
             setTimeout(() => { delete bouton.b.dataset.etat; }, 100);
         }
     }
