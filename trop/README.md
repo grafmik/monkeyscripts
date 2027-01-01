@@ -290,18 +290,25 @@ touche pas. Le panneau ne le suit pas, le navigateur s'en charge.
 **D'où viennent les fichiers.** La vidéo que X affiche arrive en petits
 morceaux (HLS, adresse `blob:`) : inutilisable telle quelle. Mais les adresses
 des MP4 complets, dans toutes les qualités, existent ailleurs. Le script les
-cherche dans cet ordre :
+cherche à ces endroits :
 
-1. **dans la page elle-même** (v5.5) : connecté, x.com garde l'objet du post
-   dans les propriétés React de l'`<article>` (`memoizedProps.tweet`), avec
+1. **dans le magasin de données de la page** (v5.8.1) : depuis fin décembre
+   2026, la nouvelle appli de X (« x-web ») range tout dans un magasin Relay,
+   et les propriétés React n'en gardent que des références (`tweet.__id`,
+   `media.__id`). Le script remonte depuis la vidéo jusqu'à l'environnement
+   Relay, puis suit les liens : post → `media_entities2` → `video_info` →
+   `variants`. Connecté ou non ;
+2. **dans les propriétés de la page** (v5.5, ancienne appli de X, essayée
+   d'abord) : connecté, x.com garde l'objet du post dans les propriétés React
+   de l'`<article>` (`memoizedProps.tweet`), avec
    `extended_entities.media[].video_info`. Rien à demander à personne.
    Dans Firefox, ces objets de la page refusent les fonctions du script
    (`filter`, `sort` → « Permission denied to access object ») : le script en
    recopie d'abord les parties utiles par le `JSON.stringify` de la page (v5.5.2) ;
-2. **pour un GIF**, le MP4 porte la même clé que l'image d'attente :
+3. **pour un GIF**, le MP4 porte la même clé que l'image d'attente :
    `…/tweet_video_thumb/<CLÉ>` → `video.twimg.com/tweet_video/<CLÉ>.mp4`,
    connecté ou non ;
-3. **en dernier recours**, le service des tweets intégrés,
+4. **en dernier recours**, le service des tweets intégrés,
    `cdn.syndication.twimg.com/tweet-result?id=<numéro>`. Depuis décembre 2026,
    X le refuse (403 « Forbidden ») aux requêtes qui n'ont pas la signature
    brouillée de son widget officiel : il ne sert presque plus.
@@ -317,8 +324,8 @@ x.com n'a pas le droit de lire ce service (CORS, CSP) : le script passe par
 **Limites** : la 4K pèse lourd (72 Mo pour la vidéo de l'essai) ; sans
 l'option, elle passe en mémoire avant d'être enregistrée. Un post protégé,
 supprimé ou réservé aux adultes peut manquer au service public (bouton rouge).
-**Déconnecté**, seules les GIF se téléchargent : les vidéos donnent le bouton
-rouge (le service public refuse, la page n'a pas les MP4).
+Un **direct**, ou sa rediffusion, donne le bouton rouge : X n'en fournit pas de
+MP4, seulement des morceaux.
 
 ## Choix d'implémentation
 
@@ -389,6 +396,13 @@ styles et les polices, Trusted Types, champ de saisie en `autofocus`) :
   44,8 s. En v4.3 le même final se joue de 575 s à 600 s ;
 - (v3) captures à chaque étape (entrée, battements, fissures, chute, fondu), en
   1440 × 900 et en portrait 390 × 844 : le mot tient dans la largeur.
+- nouvelle appli de X (v5.8.1, 2027-01-02, vrai x.com, non connecté) : la v5.8.0
+  y donne le bouton rouge, « HTTP 403 ». Avec la v5.8.1, Firefox et le vrai
+  Violentmonkey 2.49 (sans l'option « Use browser download API ») : vidéo de
+  35 Mo et GIF enregistrés, taille exacte. Chromium, `GM_download` simulé : les
+  deux vidéos 4K d'un même post (`_1`, `_2`), image d'attente personnalisée,
+  fils de profils ; rediffusion d'un direct → bouton rouge, message clair. Non
+  rejoué : connecté, et une vidéo dans un post cité.
 - coche verte (v5.7, 2026-12-24, Chromium sans fenêtre, fausse page x.com et
   `GM_download` simulé) : la coche remplace la flèche à la fin, reste après 3 s
   et après rechargement, apparaît dans un second onglet ; un nouveau clic

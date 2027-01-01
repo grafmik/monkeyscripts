@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name        TROP : pause forcée à la Gaspar Noé
 // @namespace   Violentmonkey Scripts
-// @version     5.8.0
+// @version     5.8.1
 // @downloadURL https://github.com/grafmik/monkeyscripts/raw/refs/heads/main/trop/trop.user.js
 // @updateURL   https://github.com/grafmik/monkeyscripts/raw/refs/heads/main/trop/trop.user.js
 //
@@ -643,6 +643,70 @@
         return null;
     }
 
+    // Nouvelle appli de X (« x-web », fin décembre 2026) : la prop `tweet` n'est
+    // plus qu'une référence ({__id}) vers un magasin de données Relay, et la
+    // <video> n'a plus de fibre React, son parent si. On remonte donc depuis la
+    // vidéo : les premières props `media` et `tweet` disent quel média de quel
+    // post, puis un contexte tout en haut (~300 niveaux) porte l'environnement
+    // Relay, où l'on suit les liens : post → médias → video_info → variants.
+    // Firefox : mêmes précautions que ci-dessus, on ne passe à la page que des
+    // textes, et ses tableaux se lisent case par case.
+    function fibreDe(el) {
+        for (let i = 0; el && i < 10; i++, el = el.parentElement) {
+            const brut = el.wrappedJSObject || el;
+            const k = Object.keys(brut).find(k => k.startsWith('__reactFiber'));
+            if (k) return brut[k];
+        }
+        return null;
+    }
+    function videosDuMagasin(video) {
+        const estEnv = o => !!o && typeof o === 'object' && typeof o.getStore === 'function';
+        let idMedia = '', idTweet = '', direct = false, env = null;
+        for (let f = fibreDe(video), d = 0; f && !env && d < 2000; d++, f = f.return) {
+            const p = f.memoizedProps;
+            if (!p || typeof p !== 'object') continue;
+            if (!idMedia && p.media && p.media.__id) idMedia = String(p.media.__id);
+            if (!idTweet && p.broadcast) direct = true;
+            if (!idTweet && p.tweet && p.tweet.__id) idTweet = String(p.tweet.__id);
+            const v = p.value;
+            env = [p.environment, v, v && typeof v === 'object' ? v.environment : null].find(estEnv) || null;
+        }
+        // Un direct, ou sa rediffusion, n'existe qu'en morceaux (HLS)
+        if (direct) throw Object.assign(new Error('diffusion en direct, X n\'en donne pas de MP4'), {final: true});
+        if (!idTweet || !env) return [];
+        const source = env.getStore().getSource();
+        const suivre = (o, champ) => o && o[champ] && o[champ].__ref ? source.get(String(o[champ].__ref)) : null;
+        const suivreTous = (o, champ) => {
+            const refs = o && champ && o[champ] && o[champ].__refs, liste = [];
+            for (let i = 0; refs && i < refs.length; i++) {
+                const fiche = refs[i] && source.get(String(refs[i]));
+                if (fiche) liste.push(fiche);
+            }
+            return liste;
+        };
+        const post = source.get(idTweet);
+        if (!post) return [];
+        const auteur = suivre(suivre(suivre(post, 'core'), 'user_results'), 'result');
+        const compte = String(suivre(auteur, 'core')?.screen_name || suivre(auteur, 'legacy')?.screen_name || 'x');
+        const champ = Object.keys(post).find(k => k.startsWith('media_entities'));   // « media_entities2 »
+        const liste = [];
+        for (const m of suivreTous(post, champ)) {
+            const mp4 = suivreTous(suivre(m, 'video_info'), 'variants')
+                .filter(v => v.content_type === 'video/mp4')
+                .sort((a, b) => (b.bitrate || 0) - (a.bitrate || 0));   // meilleure qualité d'abord
+            if (!mp4.length) continue;
+            liste.push({
+                cle: cleImage(String(m.media_url_https)),
+                url: String(mp4[0].url),
+                compte,
+                idPost: String(post.rest_id),
+                cite: false,
+                exacte: !!idMedia && String(m.__id) === idMedia,   // celle que l'on a cliquée
+            });
+        }
+        return liste;
+    }
+
     // Vidéos déjà enregistrées. Une vidéo se reconnaît à la clé de son image
     // d'attente (la même dans le fil, sur la page du post ou en citation), à
     // défaut au numéro du post.
@@ -753,10 +817,17 @@
         try {
             const id = idDuPost(article);
             if (!id) throw new Error('numéro du post introuvable');
-            // D'abord la page elle-même (connecté), puis le service public des
-            // tweets intégrés, que X refuse désormais souvent (403).
+            // D'abord la page elle-même (ancienne appli de X, puis nouvelle), enfin
+            // le service public des tweets intégrés, que X refuse désormais (403).
             const dePage = postDeLaPage(video) || postDeLaPage(article);
             let videos = dePage ? videosDuPost(dePage) : [];
+            if (!videos.length) {
+                try { videos = videosDuMagasin(video); }
+                catch (e) {
+                    if (e.final) throw e;
+                    console.warn(TAG, 'données de la page illisibles', e);
+                }
+            }
             // GIF : son MP4 porte la même clé que l'image d'attente,
             // …/tweet_video_thumb/<CLÉ> → video.twimg.com/tweet_video/<CLÉ>.mp4
             const gif = (video.poster || '').match(/\/tweet_video_thumb\/([\w-]+)/);
@@ -770,7 +841,7 @@
             if (!videos.length) videos = videosDuPost(await lirePost(id));
             if (!videos.length) throw new Error('aucune vidéo dans les données du post');
             const cle = cleImage(video.poster || '');
-            const cible = videos.find(v => cle && v.cle === cle) || (videos.length === 1 ? videos[0] : null);
+            const cible = videos.find(v => v.exacte) || videos.find(v => cle && v.cle === cle) || (videos.length === 1 ? videos[0] : null);
             if (!cible) throw new Error('vidéo non reconnue parmi ' + videos.length);
             const memes = videos.filter(v => v.idPost === cible.idPost);
             const rang = memes.length > 1 ? '_' + (memes.indexOf(cible) + 1) : '';
